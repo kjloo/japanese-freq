@@ -28,6 +28,10 @@ text-to-speech, built with:
   - React components in `client/src`
   - Vite-powered development server
   - TypeScript type definitions
+  - Before client work, use the `node-client-helper` skill
+    (`.claude/skills/node-client-helper/SKILL.md`): it holds client
+    conventions, incl. tests in `__tests__/<Name>.test.tsx` next to the
+    file under test.
 
 ## Integration Architecture
 - Shared dictionary storage in `dictionaries/`

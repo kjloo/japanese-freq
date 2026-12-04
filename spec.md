@@ -36,4 +36,6 @@ design from prompt descriptions, with MP3 output.
 Install the prerequisites in the README, run `make setup`, then
 `make dev` for the full stack. All development rules live in
 `AGENTS.md`; the canonical workflow is
-`.agents/skills/feature-workflow/SKILL.md`.
+`.agents/skills/feature-workflow/SKILL.md`, and client conventions
+(including test location and naming) are in
+`.claude/skills/node-client-helper/SKILL.md`.

@@ -92,8 +92,11 @@ but recoverable conditions, and `error` for failed operations.
     API route through its service (`make server/test/functional`).
   - `integration/` runs against real infrastructure such as MongoDB in
     Docker (`make server/test/integration`).
-- Client tests live alongside source in `client/src/**/__tests__/`, named
-  after the file they test (`WordCheckForm.tsx` -> `WordCheckForm.test.tsx`).
+- Client tests live in the `__tests__/` directory next to the file they
+  test, named after it with a `.test.ts`/`.test.tsx` suffix
+  (`src/App.tsx` -> `src/__tests__/App.test.tsx`,
+  `src/api/generate.ts` -> `src/api/__tests__/generate.test.ts`). Full
+  rules: `.claude/skills/node-client-helper/SKILL.md`.
 - **Development requires that both server and client tests pass before
   committing.**
 - Lint (`make server/lint`, `make client/lint`) and format
@@ -108,10 +111,15 @@ but recoverable conditions, and `error` for failed operations.
 - Wait for explicit approval before running `git commit` or `git push`.
 
 ## Agent Operations (Devin)
-- **Skills:** Repo skills under `.agents/skills/` are authoritative for
-  how to work here — invoke `feature-workflow` before any server/client
-  code change and `specs-and-plans` when writing or updating spec/plan
-  docs.
+- **Skills:** Repo skills under `.agents/skills/` and `.claude/skills/`
+  are authoritative for how to work here — invoke `feature-workflow`
+  before any server/client code change and `specs-and-plans` when
+  writing or updating spec/plan docs.
+- **Client work:** before writing or changing any code or test under
+  `client/`, also invoke `node-client-helper`
+  (`.claude/skills/node-client-helper/SKILL.md`). It holds the client
+  structure and conventions, including where unit tests live and how
+  they are named.
 - **Feature workflow (mandatory):** write/update the plan doc → write
   tests first → implement → validate by running tests, lint and format
   through `make` targets only. See
