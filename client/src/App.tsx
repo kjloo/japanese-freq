@@ -4,6 +4,7 @@ import { Capabilities, fetchCapabilities } from "./api/system";
 import WelcomeCard from "./components/WelcomeCard/WelcomeCard";
 import CapabilityGate from "./features/CapabilityGate";
 import { optionalFeatures } from "./features/optionalFeatures";
+import styles from "./App.module.css";
 
 const MineMenu = lazy(() => import("./components/MineMenu/MineMenu"));
 
@@ -37,7 +38,7 @@ function App() {
                           required={capability}
                           pending={<div>Loading...</div>}
                           unavailable={
-                            <div>
+                            <div className={styles.unavailable}>
                               <p>
                                 {label} is not enabled because it has not been
                                 configured on the server.
