@@ -1,7 +1,6 @@
-from collections import defaultdict
-
 from app.form.frequency.process_settings import ProcessSettings
 from app.model.content.source_content import SourceContent
+from app.model.frequency.word_entry import WordEntry
 from app.model.japanese_content import JapaneseContent
 from app.model.progress import Progress
 from app.module.dictionary_module import dictionary
@@ -23,77 +22,56 @@ def process_words(process_settings: ProcessSettings, word_check_sid: str | None)
 
     for processed, sc in enumerate(pending_process, start=1):
         logger.debug(f"Processing file: {sc.get_name()}")
-        short_dict = _process_input(
-            sc,
-            process_settings.freq_min,
-            process_settings.requires_definition,
-            process_settings.min_word_length,
-        )
+        entries = _process_input(sc, process_settings)
         if word_check_sid is not None:
-            short_dict = word_service.ask_user(short_dict, word_check_sid)
+            entries = word_service.ask_user(entries, word_check_sid)
         if processed == len(pending_process):
             socketio.emit("word_check_complete", {})
-        data = sc.download_media(short_dict)
+        sc.download_media(entries.values())
+        data = {word: entry.to_export_dict() for word, entry in entries.items()}
         io_service.write_to_json(data, sc.get_output_file())
         progress.update_progress(processed / len(pending_process))
         socketio.emit("progress", progress.to_json())
 
 
-def process_video(process_settings: ProcessSettings) -> dict:
+def process_video(process_settings: ProcessSettings) -> dict[str, WordEntry]:
     logger.debug(f"Processing Video: {process_settings}")
-    input = process_settings.inputs[0]
-    sc = file_manager.get_video_by_name(input)
-    return _process_input(
-        sc,
-        process_settings.freq_min,
-        process_settings.requires_definition,
-        process_settings.min_word_length,
-    )
+    source = file_manager.get_video_by_name(process_settings.inputs[0])
+    return _process_input(source, process_settings)
 
 
 def _process_input(
-    input: SourceContent,
-    freq_min: int,
-    requires_definition: bool,
-    min_word_length: int,
-) -> dict:
+    source: SourceContent, settings: ProcessSettings
+) -> dict[str, WordEntry]:
     ignore_list = word_service.get_ignore_list()
-    content = input.parse_file()
-    return _analyze_content(
-        content, ignore_list, freq_min, requires_definition, min_word_length
-    )
+    return _analyze_content(source.parse_file(), ignore_list, settings)
 
 
 def _analyze_content(
     content: list[JapaneseContent],
     ignore_list: set[str],
-    freq_min: int,
-    requires_definition: bool,
-    min_word_length: int,
-) -> dict:
-    word_freq = defaultdict(lambda: {"frequency": 0, "definition": None, "content": []})
-    for c in content:
-        for word in subtitle_service.get_base_words(c.sentence):
-            if word is None:
+    settings: ProcessSettings,
+) -> dict[str, WordEntry]:
+    entries: dict[str, WordEntry] = {}
+    for occurrence in content:
+        for word in subtitle_service.get_base_words(occurrence.sentence):
+            if (
+                word is None
+                or len(word) < settings.min_word_length
+                or word in ignore_list
+            ):
                 continue
-            if len(word) >= min_word_length and word not in ignore_list:
-                word_freq[word]["frequency"] += 1
-                if word_freq[word]["definition"] is None:
-                    sd = dictionary.short_lookup(word)
-                    word_freq[word]["definition"] = sd.to_dict() if sd else False
-                word_freq[word]["content"].append(c)
+            if word not in entries:
+                entries[word] = WordEntry(word, dictionary.short_lookup(word))
+            entries[word].add_occurrence(occurrence)
 
-    filtered_word_freq = {
-        w: word_freq[w]
-        for w in word_freq
-        if word_freq[w]["frequency"] >= freq_min
-        and (not requires_definition or bool(word_freq[w]["definition"]))
-    }
-    sorted_word_freq = dict(
-        sorted(
-            filtered_word_freq.items(),
-            key=lambda item: item[1]["frequency"],
-            reverse=True,
-        )
+    filtered = (
+        entry
+        for entry in entries.values()
+        if entry.frequency >= settings.freq_min
+        and (not settings.requires_definition or entry.definition is not None)
     )
-    return sorted_word_freq
+    return {
+        entry.word: entry
+        for entry in sorted(filtered, key=lambda entry: entry.frequency, reverse=True)
+    }

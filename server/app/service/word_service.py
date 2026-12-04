@@ -2,6 +2,7 @@ import json
 from queue import Queue
 from threading import Lock
 
+from app.model.frequency.word_entry import WordEntry
 from app.module.dictionary_module import ignore_list, ignore_list_file
 from app.module.logging_module import logger
 from app.module.socket_module import socketio
@@ -61,12 +62,12 @@ def _handle_response(sid: str, response: dict) -> None:
         pending[1].put_nowait(response["answer"])
 
 
-def ask_user(content: dict, sid: str) -> dict:
+def ask_user(entries: dict[str, WordEntry], sid: str) -> dict[str, WordEntry]:
     """
     Asks user if they already know the word and waits for their response.
-    Removes words with a True response from the data dictionary and adds them to the ignore list file.
+    Removes words with a True response from the entries and adds them to the ignore list.
     """
-    for word in list(content.keys()):
+    for word in list(entries):
         logger.debug(f"Requesting user input for word: {word}")
         response: Queue[bool] = Queue(maxsize=1)
         with _pending_lock:
@@ -75,24 +76,16 @@ def ask_user(content: dict, sid: str) -> dict:
             _pending_responses[sid] = (word, response)
 
         try:
-            socketio.emit(
-                "word_check",
-                {
-                    "word": word,
-                    "frequency": content[word]["frequency"],
-                    "definition": content[word]["definition"],
-                },
-                to=sid,
-            )
+            socketio.emit("word_check", entries[word].to_word_check_dict(), to=sid)
             if response.get():
-                content.pop(word, None)
+                entries.pop(word, None)
                 _update_ignore_list([word])
         finally:
             with _pending_lock:
                 if _pending_responses.get(sid) == (word, response):
                     del _pending_responses[sid]
 
-    return content
+    return entries
 
 
 def _update_ignore_list(word_list: list[str]) -> None:

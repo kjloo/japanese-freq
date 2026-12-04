@@ -1,5 +1,6 @@
 from app.gateway.anki import anki_gateway
 from app.gateway.anki.anki_card_request import AnkiCardRequest
+from app.model.anki.anki_values import AnkiValues
 from app.module.logging_module import logger
 from app.util.exceptions import ServiceError
 
@@ -11,17 +12,12 @@ def create_card_in_deck(card: AnkiCardRequest) -> dict[str, int]:
     :param card: AnkiCardRequest object containing card details.
     :raises ValueError: If the deck ID is invalid or if the card creation fails.
     """
-    kanji = "飲む"
-    definition = "to drink"
-    sentence = "水を飲む。"
-    card.set_values(
-        {
-            "kanji": kanji,
-            "definition": definition,
-            "sentence": sentence,
-        }
+    values = (
+        card.values
+        if card.values is not None
+        else AnkiValues(kanji="飲む", definition="to drink", sentence="水を飲む。")
     )
-    return _create_card(card)
+    return _create_card(card, values)
 
 
 def get_deck_names() -> dict[str, int]:
@@ -87,16 +83,17 @@ def get_cards_in_deck(deck_id: int, field_name: str) -> list[str]:
     return field_values
 
 
-def _create_card(req: AnkiCardRequest) -> dict[str, int]:
+def _create_card(req: AnkiCardRequest, values: AnkiValues) -> dict[str, int]:
     """
     Create a card in a specific deck.
     :param deck_id: The ID of the deck.
     :param card: AnkiCardRequest object containing card details.
     """
+    available = values.to_dict()
     fields = {
-        key: req.values[value]
+        key: available[value]
         for key, value in req.settings.items()
-        if value in req.values
+        if value in available
     }
 
     note = {

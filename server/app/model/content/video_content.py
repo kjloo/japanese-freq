@@ -1,15 +1,16 @@
 import os
 import re
-from collections import defaultdict, namedtuple
+from collections.abc import Iterable
 
 import ffmpeg
 
 from app.model.content.source_content import SourceContent
+from app.model.content.video_data import VideoData
+from app.model.content.video_downloader import VideoDownloader
 from app.model.frequency.freq_enum import FileType
+from app.model.frequency.word_entry import WordEntry
 from app.model.japanese_content import JapaneseContent, Timestamp
 from app.module.logging_module import logger
-
-VideoData = namedtuple("VideoData", ["subtitles", "video", "offset"])
 
 
 class VideoContent(SourceContent):
@@ -73,18 +74,14 @@ class VideoContent(SourceContent):
 
         return content
 
-    def download_media(self, content_dict: dict) -> dict:
-        rc = defaultdict(lambda: {"frequency": 0, "definition": None, "sentences": []})
-
-        for word in content_dict:
-            for jc in content_dict[word]["content"]:
-                self._extract(jc.timestamp.start_time, jc.timestamp.end_time, jc.audio)
-
-            rc[word]["frequency"] = content_dict[word]["frequency"]
-            rc[word]["definition"] = content_dict[word]["definition"]
-            rc[word]["sentences"] = [jc for jc in content_dict[word]["content"]]
-
-        return rc
+    def download_media(self, entries: Iterable[WordEntry]) -> None:
+        for entry in entries:
+            for occurrence in entry.content:
+                self._extract(
+                    occurrence.timestamp.start_time,
+                    occurrence.timestamp.end_time,
+                    occurrence.audio,
+                )
 
     def get_subtitles(self) -> str:
         return os.path.join(self.input_dir, self.video_data.subtitles)
@@ -147,32 +144,3 @@ class VideoContent(SourceContent):
         except ffmpeg.Error as e:
             logger.debug(f"Error occurred during subtitle conversion: {e.stderr}")
             raise RuntimeError(f"Failed to convert {subtitles_path} to .vtt")
-
-
-class VideoDownloader:
-    def __init__(self, video_file: str, offset_file: str | None):
-        offset = "00:00:00.000"
-        if offset_file is not None:
-            with open(offset_file) as f:
-                offset = f.read().strip()
-        self.video_file = video_file
-        self.in_file = ffmpeg.input(self.video_file, ss=offset).audio
-
-    def extract(self, start_time: str, end_time: str, output_file: str) -> str:
-        try:
-            final_output_file = output_file + ".mp3"
-            print(f"Create {final_output_file} Start: {
-                  start_time} End: {end_time}")
-            if os.path.exists(final_output_file):
-                return final_output_file
-            (
-                self.in_file.filter("atrim", start=start_time, end=end_time)
-                .filter("asetpts", "PTS-STARTPTS")
-                .output(final_output_file, format="mp3", acodec="libmp3lame")
-                .run(overwrite_output=True)
-            )
-            print(f"Extracted video segment saved as {final_output_file}")
-            return final_output_file
-        except ffmpeg.Error as e:
-            print(f"Error occurred: {e.stderr}")
-            return None

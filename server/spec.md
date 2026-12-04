@@ -53,6 +53,10 @@ the starting timestamp for audio extraction; the default is zero.
 Starts frequency analysis over the selected inputs on a background thread.
 Progress is emitted on the `progress` socket event.
 Subtitle analysis includes the final cue even without a trailing blank line.
+Each word is represented internally by a `WordEntry` with its dictionary
+definition and one sentence reference per occurrence. Results are ordered by
+descending frequency and exported to JSON keyed by word, with
+`frequency`, `definition` (an object or `false`), and `sentences` fields.
 
 - **Body**: `{"inputs": string[], "word_check": bool, "freq_min": int, "requires_definition": bool, "min_word_length": int}`
 - **Word Check**: When enabled, the body must also include `word_check_sid`, the connected Socket.IO session ID that receives prompts and answers them.
@@ -85,6 +89,9 @@ Returns the configured field value (default `Kanji`) for every card in a deck.
 
 ### POST /api/anki/decks/{deck_id}/cards
 Creates a card in the deck via AnkiConnect.
+This endpoint currently uses sample card values; its request does not carry
+the selected word. Server callers can supply typed `AnkiValues` derived from
+a `WordEntry` and an optional example sentence.
 
 - **Body**: `{"deck_name": string, "model_name": string, "settings": {<field>: <key>}}`
 - **Response**: `{"note": <note_id>}`
@@ -175,7 +182,7 @@ Debug endpoint that raises `ValueError` → `400`.
 | Event | Direction | Payload | Purpose |
 |-------|-----------|---------|---------|
 | `progress` | server → client | `{"progress": float}` | Percent complete during `/api/frequency/process` |
-| `word_check` | server → client | `{"word": string, "frequency": int, "definition": object}` | Ask the user whether they know a word |
+| `word_check` | server → client | `{"word": string, "frequency": int, "definition": object\|false}` | Ask the user whether they know a word |
 | `word_response` | client → server | `{"word": string, "answer": bool}` | Answer from the prompted socket for its current word; `true` adds the word to the ignore list |
 | `word_check_complete` | server → client | `{}` | Word check phase finished for all selected Mine inputs; video playback does not emit it |
 
