@@ -27,7 +27,24 @@ class WordList(Document):
 - **Purpose**: Loads and manages Japanese-to-English dictionary definitions
 - **Source**: JMDict dictionary (ZIP format: `jmdict_english.zip`)
 - **Data Structure**: Kanji → List of definitions, Hiragana → List of definitions
-- **Lookup Method**: `short_lookup(word)` returns a simplified definition with kanji, hiragana, and romaji
+- **Lookup Methods**:
+  - `short_lookup(word)` - Returns simplified definition with kanji, hiragana, and romaji
+
+### Word Frequency Model: `WordFreq`
+**File**: [server/app/model/frequency/word_freq.py](server/app/model/frequency/word_freq.py)
+
+```python
+class WordFreq:
+    freq: int          # Occurrence count
+    defition: str      # Definition
+    content: list[str] # Associated content
+
+class WordFreqDict:
+    word_freq_dict: dict[str, WordFreq]
+```
+
+- **Purpose**: Tracks word frequency during content analysis
+- **Used in**: Word processing pipeline for filtering and ranking words
 
 ### Anki Card Values Model
 **File**: [server/app/model/anki/anki_values.py](server/app/model/anki/anki_values.py)
@@ -344,6 +361,7 @@ io_service.write_to_json() [Output file]
 
 ### 4. **Factory Pattern (implicit)**
 - `Dictionary` class loads and parses JMDict ZIP file
+- `WordFreq` and `WordFreqDict` build frequency structures
 
 ### 5. **Strategy Pattern**
 - Different content sources (SRT, MP4, plain text) parse differently
@@ -456,4 +474,5 @@ MongoDB: word_list collection
 | Anki Gateway | `server/app/gateway/anki/anki_gateway.py` |
 | Process Settings | `server/app/form/frequency/process_settings.py` |
 | Database Module | `server/app/module/database_module.py` |
+| Word Frequency Model | `server/app/model/frequency/word_freq.py` |
 | Anki Values Model | `server/app/model/anki/anki_values.py` |
