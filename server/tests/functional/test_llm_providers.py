@@ -45,6 +45,7 @@ def test_configured_provider_serves_chat(
     for key, value in settings.items():
         monkeypatch.setenv(key, value)
     config = LLMConfig({"llm": {"temperature": 0.3, "timeout": 12}})
+    monkeypatch.setattr(llm_gateway, "llm_config", config)
     monkeypatch.setattr(llm_gateway, "llm_provider", _create_llm_provider(config))
 
     with patch("requests.post") as post, patch("requests.get") as get:

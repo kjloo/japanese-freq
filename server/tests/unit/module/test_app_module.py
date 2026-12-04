@@ -13,7 +13,11 @@ def test_built_client_serves_known_browser_routes(tmp_path, monkeypatch):
     app_module.register_all_blueprints(app)
 
     with TestClient(app) as client:
-        assert client.get("/api/capabilities").json() == {"chat": True, "tts": True}
+        assert client.get("/api/system/capabilities").json() == {
+            "chat": True,
+            "tts": True,
+        }
+        assert client.get("/api/capabilities").status_code == 404
         for path in ("/", "/mine", "/chat", "/tts"):
             assert client.get(path).text == index.read_text()
         assert client.get("/api/missing").status_code == 404
@@ -25,13 +29,16 @@ def test_none_mode_only_serves_mining(tmp_path, monkeypatch):
     (tmp_path / "clip.mp3").write_bytes(b"audio")
     monkeypatch.setattr(app_module, "INDEX_FILE", index)
     monkeypatch.setattr(app_module, "OUTPUT_DIR", tmp_path)
-    monkeypatch.setenv("LLM_PROVIDER", "none")
+    monkeypatch.delenv("LLM_PROVIDER")
     monkeypatch.setattr(app_module.config, "LLM_CONFIG", LLMConfig({}))
     app = FastAPI()
     app_module.register_all_blueprints(app)
 
     with TestClient(app) as client:
-        assert client.get("/api/capabilities").json() == {"chat": False, "tts": False}
+        assert client.get("/api/system/capabilities").json() == {
+            "chat": False,
+            "tts": False,
+        }
         assert client.get("/mine").text == index.read_text()
         assert "/api/frequency" in client.get("/openapi.json").text
         for path in (

@@ -63,6 +63,3 @@ class OpenAICompatibleProvider(LLMProvider):
             return response.status_code == 200
         except requests.RequestException:
             return False
-
-    def get_provider_name(self) -> str:
-        return self.name

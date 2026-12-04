@@ -36,7 +36,7 @@ def get_provider_info() -> dict:
     :return: Dictionary with provider information.
     """
     return {
-        "provider": llm_provider.get_provider_name() if llm_provider else "none",
+        "provider": llm_config.provider,
         "available": is_available(),
         "config": {
             "temperature": llm_config.temperature,

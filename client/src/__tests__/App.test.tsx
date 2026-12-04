@@ -22,7 +22,7 @@ describe("configured features", () => {
     });
     render(<App />);
     await waitFor(() =>
-      expect(response).toHaveBeenCalledWith("/api/capabilities"),
+      expect(response).toHaveBeenCalledWith("/api/system/capabilities"),
     );
     expect(screen.getByRole("button", { name: "Mine" })).toBeInTheDocument();
     expect(
@@ -66,5 +66,25 @@ describe("configured features", () => {
     window.history.replaceState({}, "", path);
     render(<App />);
     expect(await screen.findByText(page)).toBeInTheDocument();
+  });
+
+  it("only shows features whose own capability is true", async () => {
+    vi.spyOn(axios, "get").mockResolvedValue({
+      data: { chat: true },
+    });
+    render(<App />);
+    expect(
+      await screen.findByRole("button", { name: "Chat" }),
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByRole("button", { name: "TTS" }),
+    ).not.toBeInTheDocument();
+  });
+
+  it("does not render a feature if its capability could not be fetched", async () => {
+    vi.spyOn(axios, "get").mockRejectedValue(new Error("Unavailable"));
+    window.history.replaceState({}, "", "/chat");
+    render(<App />);
+    expect(await screen.findByText("Page not found")).toBeInTheDocument();
   });
 });

@@ -8,10 +8,11 @@ study help. It also includes a text-to-speech tab (Qwen3-TTS via MLX on
 Apple Silicon) supporting voice cloning from a local dataset and voice
 design from prompt descriptions, with MP3 output.
 
-Startup requires an explicit `LLM_PROVIDER` (or YAML `llm.provider`):
-`mlx`, `ollama`, `openrouter`, or `none`. The three chat providers use
-the same OpenAI-compatible client. In `none` mode the app only exposes
-word-frequency and mining features, with chat and TTS disabled.
+Startup defaults to `none`: word-frequency and mining features, with chat
+and TTS disabled. To enable model features, select `mlx`, `ollama`, or
+`openrouter` with `LLM_PROVIDER` (or YAML `llm.provider`). Startup rejects
+unknown providers and validates the selected provider's settings. The three
+chat providers use the same OpenAI-compatible client.
 
 ## Architecture
 - **Server** (`server/`): FastAPI + python-socketio on `:8000`.

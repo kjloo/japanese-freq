@@ -11,9 +11,10 @@ Docker Engine or Docker Desktop with Compose 2.24+. Install Git LFS and run
 `git lfs install` once before cloning. The dictionary downloads are about
 510 MB.
 
-The quickstarts explicitly select word-frequency-only mode
-(`LLM_PROVIDER=none`). No model servers or API keys are needed, and Chat
-and TTS are disabled in the UI and API.
+Word-frequency-only mode is the default. No configuration, model servers,
+or API keys are needed, and Chat and TTS are disabled in the UI and API.
+If you've already configured a provider, pass `LLM_PROVIDER=none` on
+the launch command to use word-frequency-only mode instead.
 
 **Fastest setup — Docker** (UI, API, and MongoDB; no host Python or Node):
 
@@ -21,7 +22,7 @@ and TTS are disabled in the UI and API.
 git clone https://github.com/kjloo/japanese-tutor.git
 cd japanese-tutor
 git lfs pull
-make docker/run LLM_PROVIDER=none
+make docker/run
 ```
 
 Open **http://localhost:8000**. Stop with `make docker/stop`; it keeps MongoDB
@@ -40,13 +41,12 @@ git clone https://github.com/kjloo/japanese-tutor.git
 cd japanese-tutor
 git lfs pull
 make setup
-make dev LLM_PROVIDER=none
+make dev
 ```
 
 Open **http://localhost:5173** (API docs: http://localhost:8000/docs).
 Ctrl-C stops the web processes; `make stop` also stops MongoDB. For a
-detached stack in the same mode, use `make run LLM_PROVIDER=none` and
-`make stop`; logs are in `.direnv/run/`.
+detached stack, use `make run` and `make stop`; logs are in `.direnv/run/`.
 The first API start extracts UniDic and can take longer.
 
 ## Run individual pieces
@@ -55,7 +55,7 @@ From the repo root, after fetching the dictionaries where required:
 
 | What you need | Commands | Result |
 | --- | --- | --- |
-| API without the UI | `make server/setup`, then `make server/run LLM_PROVIDER=none` | API on `127.0.0.1:8000`, with MongoDB started by Compose. No Node needed. |
+| API without the UI | `make server/setup`, then `make server/run` | API on `127.0.0.1:8000`, with MongoDB started by Compose. No Node needed. |
 | Vite UI only | `make client/setup`, then `make client/run` | UI on `localhost:5173`; API and WebSocket requests proxy to `127.0.0.1:8000`. An API at that address is still needed for app features. |
 | MongoDB only | `make infra/up` | Starts only MongoDB, on `127.0.0.1:27017` by default. No Python, Node, or dictionaries needed. |
 | Container image only | `make docker/build` | Builds the bundled UI/API image without starting services. There is no separate client container. |
@@ -138,10 +138,9 @@ AnkiConnect must listen on an address reachable from the API.
 
 ### Choosing an LLM mode
 
-Before starting the app, set `LLM_PROVIDER` in the root `.env` or choose
-it on the launch command. A fresh copy of [`.env.example`](.env.example)
-explicitly selects `none`; add the setting to an existing `.env` rather
-than overwriting it.
+To enable model features, set `LLM_PROVIDER` in the root `.env` or choose
+it on the launch command. If unset and no YAML provider is selected, the
+app uses `none`. No configuration file needs to be copied.
 
 | Mode | Local command | Setup |
 | --- | --- | --- |
@@ -158,8 +157,11 @@ and database run in Docker, but the providers do not. For MLX and Ollama,
 must listen on an address Docker can reach; use a trusted network.
 
 A command-line selection overrides `.env`, and the environment overrides
-YAML `llm.provider`. Restart to change modes. Startup rejects missing or
-invalid configuration but does not wait for model servers. A provider
+YAML `llm.provider`. Only the selected provider's settings are read from
+`llm.mlx`, `llm.ollama`, or `llm.openrouter` in YAML; environment overrides
+are listed in [`.env.example`](.env.example). Restart to change modes.
+Startup rejects unknown providers and missing or invalid settings for
+the selected provider but does not wait for model servers. A provider
 outage does not switch modes automatically.
 
 With a provider selected, open **Chat** (`/chat`) and send a message.
@@ -253,4 +255,5 @@ Plans for the Product Engineer (not changes to today's behavior):
 
 - [Verify live OpenRouter inference locally and in Compose](plans/verify-openrouter-setup.md).
 - [Verify the cross-platform core stack and live Ollama inference](plans/verify-cross-platform-core-stack.md).
+- [Provide a one-of example config for LLM providers](plans/llm-provider-example-config.md).
 - Related TTS work: [reduce clipping on short Japanese sentences](plans/fix-last-mora-clipping.md).

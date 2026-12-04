@@ -3,20 +3,49 @@ import sys
 
 import pytest
 
-from app.module.config.llm_config import LLMConfig
+from app.module.config.llm_config import LLMConfig, LLMProviderType
 
 
-@pytest.mark.parametrize("provider", ["mlx", "ollama", "openrouter", "none"])
+@pytest.mark.parametrize("provider", list(LLMProviderType))
 def test_validate_accepts_explicit_provider(provider, monkeypatch):
     monkeypatch.delenv("LLM_PROVIDER", raising=False)
-    config = LLMConfig({"llm": {"provider": provider, "openrouter_api_key": "test"}})
+    monkeypatch.delenv("OPENROUTER_API_KEY", raising=False)
+    config = LLMConfig(
+        {"llm": {"provider": provider.value, "openrouter": {"api_key": "test"}}}
+    )
+    assert config.provider is provider
+    assert config.validate()
+
+
+def test_unset_provider_defaults_to_none(monkeypatch):
+    monkeypatch.delenv("LLM_PROVIDER")
+    config = LLMConfig({})
+    assert config.provider is LLMProviderType.NONE
+    assert config.validate()
+
+
+def test_env_selects_only_the_active_provider_block(monkeypatch):
+    monkeypatch.setenv("LLM_PROVIDER", " OLLAMA ")
+    monkeypatch.setenv("OLLAMA_MODEL", "model:env")
+    monkeypatch.delenv("OLLAMA_SERVER_URL", raising=False)
+    config = LLMConfig(
+        {
+            "llm": {
+                "provider": "mlx",
+                "mlx": "unused malformed provider settings",
+                "ollama": {"base_url": "http://ollama:11434/v1", "model": "model:yaml"},
+            }
+        }
+    )
+    assert config.provider is LLMProviderType.OLLAMA
+    assert config.base_url == "http://ollama:11434/v1"
+    assert config.model == "model:env"
     assert config.validate()
 
 
 @pytest.mark.parametrize(
     ("settings", "invalid_key"),
     [
-        ({}, "LLM_PROVIDER"),
         ({"LLM_PROVIDER": ""}, "LLM_PROVIDER"),
         ({"LLM_PROVIDER": "unknown"}, "LLM_PROVIDER"),
         ({"LLM_PROVIDER": "mlx", "LLM_SERVER_URL": "not-a-url"}, "LLM_SERVER_URL"),
@@ -41,3 +70,5 @@ def test_invalid_config_prevents_app_startup(settings, invalid_key, monkeypatch)
 
     assert result.returncode != 0
     assert f"ValueError: {invalid_key}" in result.stderr
+    if invalid_key == "LLM_PROVIDER":
+        assert "mlx, ollama, openrouter, none" in result.stderr

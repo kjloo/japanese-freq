@@ -1,11 +1,11 @@
 import { lazy, Suspense, useEffect, useState } from "react";
 import { BrowserRouter as Router, Route, Routes } from "react-router-dom";
-import { Capabilities, fetchCapabilities } from "./api/capabilities";
+import { Capabilities, fetchCapabilities } from "./api/system";
 import WelcomeCard from "./components/WelcomeCard/WelcomeCard";
+import CapabilityGate from "./features/CapabilityGate";
+import { optionalFeatures } from "./features/optionalFeatures";
 
 const MineMenu = lazy(() => import("./components/MineMenu/MineMenu"));
-const Chat = lazy(() => import("./components/Chat/Chat"));
-const TTS = lazy(() => import("./components/TTS/TTS"));
 
 function App() {
   const [capabilities, setCapabilities] = useState<Capabilities | null>(null);
@@ -23,29 +23,25 @@ function App() {
               <Routes>
                 <Route
                   path="/"
-                  element={
-                    <WelcomeCard
-                      chat={capabilities?.chat === true}
-                      tts={capabilities?.tts === true}
-                    />
-                  }
+                  element={<WelcomeCard capabilities={capabilities} />}
                 />
                 <Route path="/mine" element={<MineMenu />} />
-                {capabilities === null ? (
-                  <>
-                    <Route path="/chat" element={<div>Loading...</div>} />
-                    <Route path="/tts" element={<div>Loading...</div>} />
-                  </>
-                ) : (
-                  <>
-                    {capabilities.chat && (
-                      <Route path="/chat" element={<Chat />} />
-                    )}
-                    {capabilities.tts && (
-                      <Route path="/tts" element={<TTS />} />
-                    )}
-                  </>
-                )}
+                {optionalFeatures.map(({ path, capability, Page }) => (
+                  <Route
+                    key={path}
+                    path={path}
+                    element={
+                      <CapabilityGate
+                        capabilities={capabilities}
+                        required={capability}
+                        pending={<div>Loading...</div>}
+                        unavailable={<div>Page not found</div>}
+                      >
+                        <Page />
+                      </CapabilityGate>
+                    }
+                  />
+                ))}
                 <Route path="*" element={<div>Page not found</div>} />
               </Routes>
             </div>

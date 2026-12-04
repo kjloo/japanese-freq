@@ -162,14 +162,11 @@ def register_all_blueprints(app: FastAPI):
     from app.controller.debug_controller import debug_routes
     from app.controller.frequency_controller import frequency_routes
     from app.controller.io_controller import io_routes
+    from app.controller.system_controller import system_routes
     from app.controller.video_controller import video_routes
     from app.controller.word_controller import word_routes
 
-    model_features_enabled = config.LLM_CONFIG.provider != "none"
-
-    @app.get("/api/capabilities", tags=["admin"])
-    def capabilities() -> dict[str, bool]:
-        return {"chat": model_features_enabled, "tts": model_features_enabled}
+    model_features_enabled = config.LLM_CONFIG.model_features_enabled
 
     routers = [
         admin_routes,
@@ -177,6 +174,7 @@ def register_all_blueprints(app: FastAPI):
         debug_routes,
         frequency_routes,
         io_routes,
+        system_routes,
         word_routes,
         video_routes,
     ]

@@ -29,9 +29,11 @@ connections and the `<video>` element's stream URL.
 | `/tts` | `TTS` | Text-to-speech: voice clone + voice design (`/api/generate`, `/api/dataset`, `/api/languages`) |
 | `*` | — | "Page not found" |
 
-`App` reads `GET /api/capabilities` at startup. The Chat and TTS links and
-routes are enabled only when the corresponding capability is true; Mine
-remains available in word-frequency-only mode or if the capabilities request fails.
+`App` reads `GET /api/system/capabilities` at startup. The
+`optionalFeatures` registry drives both navigation buttons and routes.
+`CapabilityGate` enables a registry entry only when its capability is true.
+Mine remains available in the default word-frequency-only mode or if the
+capabilities request fails.
 
 ## Components
 | Component | Role | Server interaction |

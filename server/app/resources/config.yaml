@@ -8,17 +8,19 @@ mongo:
   user: tinkerm0nk3y808
   password: tinkerm0nk3y808
 llm:
-  # Select provider here or via LLM_PROVIDER: mlx, ollama, openrouter, or none.
-  # MLX-specific configuration
-  mlx_server_url: "http://localhost:8080/v1"
-  mlx_model_name: "mlx-community/Qwen3.5-9B-MLX-4bit"
-  # Ollama-specific configuration
-  ollama_server_url: "http://localhost:11434/v1"
-  ollama_model: "qwen3:8b"
-  # OpenRouter-specific configuration (uncomment to use)
-  # openrouter_api_key: "" # Set via environment variable OPENROUTER_API_KEY
-  # openrouter_model: "openai/gpt-4-turbo"
-  # openrouter_base_url: "https://openrouter.ai/api/v1"
+  # LLM_PROVIDER selects one provider: mlx, ollama, openrouter, or none (default).
+  # Only the selected provider's block is read. Optional YAML fallback:
+  # provider: none
+  mlx:
+    base_url: "http://localhost:8080/v1"
+    model: "mlx-community/Qwen3.5-9B-MLX-4bit"
+  ollama:
+    base_url: "http://localhost:11434/v1"
+    model: "qwen3:8b"
+  openrouter:
+    base_url: "https://openrouter.ai/api/v1"
+    model: "openai/gpt-4-turbo"
+    # Set OPENROUTER_API_KEY in the environment.
   # Common settings
   temperature: 0.7
   max_tokens: 2000

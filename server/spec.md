@@ -126,10 +126,10 @@ Word check is always disabled for this endpoint.
 - **Body**: same shape as `/api/frequency/process`
 - **Response**: `{"content": {<word>: {"frequency": int, "definition": object|false, "content": JapaneseContent[]}}, "subtitles": string[]}`
 
-### GET /api/capabilities
+### GET /api/system/capabilities
 Returns `{"chat": bool, "tts": bool}` for the configured mode without probing
-model servers. With `LLM_PROVIDER=none`, both are false and the LLM, speech,
-dataset, language, and generated audio routes below are not registered.
+model servers. In the default `none` mode, both are false and the LLM,
+speech, dataset, language, and generated audio routes below are not registered.
 
 ### POST /api/llm/generate
 Generates text from the configured LLM provider (MLX sidecar, Ollama, or OpenRouter).

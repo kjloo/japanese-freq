@@ -38,8 +38,9 @@ for `make dev` with Compose):
 | Ollama | `make dev LLM_PROVIDER=ollama` | Start Ollama and run `ollama pull qwen3:8b` (or set `OLLAMA_MODEL` to a model you have). |
 | OpenRouter | `make dev LLM_PROVIDER=openrouter` | Put `OPENROUTER_API_KEY` in `.env`. |
 
-Set `LLM_PROVIDER` in `.env` to run without the command-line override;
-`.env.example` selects `none`. See the [README](README.md#choosing-an-llm-mode)
+Set `LLM_PROVIDER` in `.env` to persist a selection. With no environment
+or YAML selection, the app defaults to `none` without copying a config.
+See the [README](README.md#choosing-an-llm-mode)
 for model and endpoint overrides. Only TTS requires the MLX audio sidecar.
 
 ### Full stack
