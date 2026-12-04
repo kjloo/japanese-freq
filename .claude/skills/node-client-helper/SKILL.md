@@ -22,7 +22,7 @@ This skill helps navigate and understand the React client components of the Japa
 - Lazy loading via `lazy(() => import(...))` pattern with `Suspense` fallback
 
 ### 4. Common Patterns
-- CSS Modules: e.g. `WelcomeCard.module.css`, `Chat.module.css`, `ProcessSettings.module.css`
+- CSS Modules: e.g. `Chat.module.css`, `CommonConfigs.module.css`
 - TypeScript strict mode with ESLint rules for React
 - Socket.IO client for real-time updates
 - Axios for REST API calls
@@ -36,7 +36,7 @@ This skill helps navigate and understand the React client components of the Japa
 - **Runtime**: `type: "module"` ES modules
 
 ### 6. Project Conventions
-- Component directories contain `.tsx` + matching `.module.css` file
+- Colocate component-specific `.module.css` files with their `.tsx` components
 - Routes defined in App.tsx only — no nested routers
 - `Suspense` boundary around lazy-loaded routes
 - Type declarations in `client/src/types/` directory
@@ -46,4 +46,3 @@ This skill helps navigate and understand the React client components of the Japa
 - Run tests with: `make client/test` or `cd client && npm test`
 - Tests are written with Vitest + Testing Library
 - Test files are co-located in `client/src/components/__tests__/` or alongside components as `*.test.tsx`
-

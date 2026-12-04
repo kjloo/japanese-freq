@@ -42,7 +42,7 @@ connections and the `<video>` element's stream URL.
 | `TTS` | Speech generation UI (clone via dataset characters, design via prompts; sampling sliders, generated-clip playlist) | `GET /api/languages/`, `GET /api/dataset/characters`, `GET /api/generate/status`, `POST /api/generate/` |
 
 ## Conventions
-- Component directories contain `<Name>.tsx` + matching `<Name>.module.css`.
+- Components use shared styles or a colocated `<Name>.module.css`.
 - Routes are defined in `App.tsx` only — no nested routers; lazy imports are
   wrapped in a `Suspense` boundary.
 - Type declarations live in `src/types/` and `src/declarations.d.ts`.
