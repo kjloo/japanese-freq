@@ -80,7 +80,7 @@ server/test: ## Run server tests (requires Docker for MongoDB integration tests)
 	cd server && "$(VENV)/bin/pytest" -vv
 
 server/lint: ## Lint and auto-fix server code (Ruff)
-	cd server && "$(VENV)/bin/ruff" check . --fix
+	cd server && PATH="$(VENV)/bin:$$PATH" ruff check . --fix
 
 server/format: ## Format server code (Black)
 	cd server && "$(VENV)/bin/black" .

@@ -66,9 +66,11 @@ Use `make run` for the local stack in the background; logs are in
 `.direnv/run/` and `make stop` shuts it down. Stop the Docker app before
 starting the local API if both use port 8000.
 
-Add media under `input/<name>/` (a video with matching subtitles, or a text
-file), then restart the API to discover new inputs. Generated files go in
-`output/`. Both setups use the repo-root data paths; local setup links them
+Add media under `input/<name>/` (for example, `episode.mp4` and `episode.srt`,
+or a text file), then restart the API to discover new inputs. An optional
+`.offset` file supplies the starting timestamp for audio extraction (for
+example, `00:00:02.500`); without it, extraction starts at zero. Generated files
+go in `output/`. Both setups use the repo-root data paths; local setup links them
 from `server/` without overwriting any existing paths from older checkouts.
 To seed the ignore list from the example, copy `.ignorelist.example` to
 `.ignorelist.json` before starting the server.

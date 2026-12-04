@@ -44,6 +44,8 @@ server on `:5173`).
 
 ### GET /api/io/inputs
 Lists the names of all input sources found under `input/`.
+Video sources require a video and subtitles. An optional `.offset` file sets
+the starting timestamp for audio extraction; the default is zero.
 
 - **Response**: `{"inputs": string[]}`
 
