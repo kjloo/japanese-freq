@@ -61,6 +61,7 @@ class BaseConfig:
     ANKI_FIELD_NAME = "Kanji"
     MONGO_CONFIG = MongoConfig(config)
     LLM_CONFIG = LLMConfig(config)
+    LLM_CONFIG.validate()
     TTS_CONFIG = TTSConfig(config)
 
 

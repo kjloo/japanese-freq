@@ -19,7 +19,14 @@ services:
       MONGO_USER:
       MONGO_PASSWORD:
       ANKI_SERVER_URL: ${DOCKER_ANKI_SERVER_URL:-http://host.docker.internal:8765}
+      LLM_PROVIDER:
       LLM_SERVER_URL: ${DOCKER_LLM_SERVER_URL:-http://host.docker.internal:8080/v1}
+      LLM_MODEL_NAME:
+      OLLAMA_SERVER_URL: ${DOCKER_OLLAMA_SERVER_URL:-http://host.docker.internal:11434/v1}
+      OLLAMA_MODEL:
+      OPENROUTER_API_KEY:
+      OPENROUTER_MODEL:
+      OPENROUTER_BASE_URL:
       TTS_SERVER_URL: ${DOCKER_TTS_SERVER_URL:-http://host.docker.internal:8081/v1}
       TTS_REFERENCE_ROOT: ${DOCKER_TTS_REFERENCE_ROOT:-${PWD}/my_dataset}
     extra_hosts:

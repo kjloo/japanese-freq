@@ -1,5 +1,6 @@
-from app.gateway.llm.mlx_provider import MLXProvider
-from app.gateway.llm.openrouter_provider import OpenRouterProvider
+from app.gateway.llm.llm_provider import LLMProvider
+from app.gateway.llm.openai_compatible_provider import OpenAICompatibleProvider
+from app.module.config.llm_config import LLMConfig
 from app.module.config_module import config
 from app.module.logging_module import logger
 
@@ -7,38 +8,30 @@ from app.module.logging_module import logger
 llm_config = config.LLM_CONFIG
 
 
-def _create_llm_provider():
-    """
-    Factory function to create the appropriate LLM provider.
+def _create_llm_provider(settings: LLMConfig) -> LLMProvider | None:
+    api_key = None
+    match settings.provider:
+        case "none":
+            return None
+        case "mlx":
+            base_url, model = settings.mlx_server_url, settings.mlx_model_name
+        case "ollama":
+            base_url, model = settings.ollama_server_url, settings.ollama_model
+        case "openrouter":
+            base_url, model = settings.openrouter_base_url, settings.openrouter_model
+            api_key = settings.openrouter_api_key
+        case _:
+            raise ValueError("Unknown LLM provider")
 
-    :return: An instance of the configured LLM provider.
-    """
-    if llm_config.provider == "mlx":
-        logger.info(
-            f"Initializing MLX provider with server: {llm_config.mlx_server_url}"
-        )
-        return MLXProvider(
-            server_url=llm_config.mlx_server_url,
-            model_name=llm_config.mlx_model_name,
-            temperature=llm_config.temperature,
-            timeout=llm_config.timeout,
-        )
-    elif llm_config.provider == "openrouter":
-        logger.info(
-            f"Initializing OpenRouter provider with model: {llm_config.openrouter_model}"
-        )
-        return OpenRouterProvider(
-            api_key=llm_config.openrouter_api_key,
-            model=llm_config.openrouter_model,
-            temperature=llm_config.temperature,
-            timeout=llm_config.timeout,
-            base_url=llm_config.openrouter_base_url,
-        )
-    else:
-        raise ValueError(f"Unknown LLM provider: {llm_config.provider}")
+    return OpenAICompatibleProvider(
+        name=settings.provider,
+        base_url=base_url,
+        model=model,
+        temperature=settings.temperature,
+        timeout=settings.timeout,
+        api_key=api_key,
+    )
 
 
-llm_provider = _create_llm_provider()
-logger.info(
-    f"✅ LLM Gateway initialized with provider: {llm_provider.get_provider_name()}"
-)
+llm_provider = _create_llm_provider(llm_config)
+logger.info("Configured LLM provider: %s", llm_config.provider)

@@ -26,6 +26,22 @@ make hooks/install    # optionally install the pre-commit hook after setup
 
 ## Running the Project
 
+### Choosing an LLM mode
+
+After setup, use one of these local commands (substitute `make docker/run`
+for `make dev` with Compose):
+
+| Mode | Command | Prerequisite |
+| --- | --- | --- |
+| Word frequency only | `make dev LLM_PROVIDER=none` | None. Chat and TTS UI and APIs are disabled; mining stays available. |
+| MLX | `make dev LLM_PROVIDER=mlx` | Start `make sidecar/run` on Apple Silicon. |
+| Ollama | `make dev LLM_PROVIDER=ollama` | Start Ollama and run `ollama pull qwen3:8b` (or set `OLLAMA_MODEL` to a model you have). |
+| OpenRouter | `make dev LLM_PROVIDER=openrouter` | Put `OPENROUTER_API_KEY` in `.env`. |
+
+Set `LLM_PROVIDER` in `.env` to run without the command-line override;
+`.env.example` selects `none`. See the [README](README.md#choosing-an-llm-mode)
+for model and endpoint overrides. Only TTS requires the MLX audio sidecar.
+
 ### Full stack
 ```bash
 make dev          # attached, hot reload — MongoDB + Uvicorn + Vite
