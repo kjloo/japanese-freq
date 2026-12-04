@@ -28,9 +28,10 @@ class VideoContent(SourceContent):
 
     def parse_file(self) -> list[JapaneseContent]:
         input_file = self.get_subtitles()
-        data = []
         with open(input_file) as f:
             data = f.readlines()
+        # Treat EOF as a cue separator.
+        data.append("")
 
         time_pattern = re.compile(
             r"((\d{2}:)?\d{2}:\d{2}[,.]\d{3}) --> ((\d{2}:)?\d{2}:\d{2}[,.]\d{3})"

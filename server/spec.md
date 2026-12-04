@@ -52,6 +52,7 @@ the starting timestamp for audio extraction; the default is zero.
 ### POST /api/frequency/process
 Starts frequency analysis over the selected inputs on a background thread.
 Progress is emitted on the `progress` socket event.
+Subtitle analysis includes the final cue even without a trailing blank line.
 
 - **Body**: `{"inputs": string[], "word_check": bool, "freq_min": int, "requires_definition": bool, "min_word_length": int}`
 - **Response**: `{"status": "started"}`
