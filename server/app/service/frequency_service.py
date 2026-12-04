@@ -49,7 +49,8 @@ def process_video(process_settings: ProcessSettings) -> dict:
         process_settings.requires_definition,
         process_settings.min_word_length,
     )
-    socketio.emit("word_check_complete", {})
+    if process_settings.word_check:
+        socketio.emit("word_check_complete", {})
     return short_dict
 
 

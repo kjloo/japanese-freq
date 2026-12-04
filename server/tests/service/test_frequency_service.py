@@ -28,3 +28,20 @@ def test_process_words_completes_word_check_after_all_inputs(monkeypatch):
         call.ask_user({}),
         call.emit("word_check_complete", {}),
     ]
+
+
+def test_process_video_without_word_check_does_not_emit_completion(monkeypatch):
+    monkeypatch.setattr(
+        frequency_service.file_manager, "get_video_by_name", Mock(return_value=Mock())
+    )
+    monkeypatch.setattr(frequency_service, "_analyze_content", Mock(return_value={}))
+    emit = Mock()
+    monkeypatch.setattr(frequency_service.socketio, "emit", emit)
+
+    assert (
+        frequency_service.process_video(
+            ProcessSettings.from_json({"inputs": ["video"], "word_check": False})
+        )
+        == {}
+    )
+    emit.assert_not_called()

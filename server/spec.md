@@ -170,7 +170,7 @@ Debug endpoint that raises `ValueError` → `400`.
 | `progress` | server → client | `{"progress": float}` | Percent complete during `/api/frequency/process` |
 | `word_check` | server → client | `{"word": string, "frequency": int, "definition": object}` | Ask the user whether they know a word |
 | `word_response` | client → server | `{"word": string, "answer": bool}` | User's answer; `true` adds the word to the ignore list |
-| `word_check_complete` | server → client | `{}` | Word check phase finished for the request, including all selected Mine inputs |
+| `word_check_complete` | server → client | `{}` | Word check phase finished for all selected Mine inputs; video playback does not emit it |
 
 ## Error mapping
 | Exception | Status | Body |
