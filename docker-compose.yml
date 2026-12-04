@@ -1,3 +1,8 @@
+x-local-data: &local-data
+  type: bind
+  bind:
+    create_host_path: false
+
 services:
   japanese-freq:
     build: .
@@ -20,11 +25,22 @@ services:
     extra_hosts:
       - host.docker.internal:host-gateway
     volumes:
-      - ./output:/server/output
-      - ./input:/server/input
-      - ./dictionaries:/server/dictionaries
-      - ./.ignorelist.json:/server/.ignorelist.json
-      - ./my_dataset:/my_dataset:ro
+      - <<: *local-data
+        source: ./output
+        target: /server/output
+      - <<: *local-data
+        source: ./input
+        target: /server/input
+      - <<: *local-data
+        source: ./dictionaries
+        target: /server/dictionaries
+      - <<: *local-data
+        source: ./.ignorelist.json
+        target: /server/.ignorelist.json
+      - <<: *local-data
+        source: ./my_dataset
+        target: /my_dataset
+        read_only: true
     ports:
       - "${SERVER_BIND:-127.0.0.1}:${SERVER_PORT:-8000}:8000"
     healthcheck:

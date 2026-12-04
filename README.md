@@ -34,8 +34,9 @@ The first start extracts the UniDic archive into `dictionaries/unidic/` and
 can take a little longer.
 
 `make docker/run` runs the app with your UID and GID so shared files stay
-writable from the local API. If you run Compose directly, export
-`APP_USER="$(id -u):$(id -g)"` first. With rootless Docker, use
+writable from the local API. If you run Compose directly, first run
+`make data/setup` to create the bind-mount sources as your user, then export
+`APP_USER="$(id -u):$(id -g)"` before starting Compose. With rootless Docker, use
 `APP_USER=0:0 make docker/run` if your engine maps the host user to container
 root. If an older rootful Docker run left root-owned files, restore ownership
 of the affected files before switching between Docker and local development.
