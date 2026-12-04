@@ -64,9 +64,6 @@ class Dictionary:
 
         return output_map
 
-    def lookup(self, word: str) -> list:
-        return self.dictionary.get(word, [])
-
     def short_lookup(self, word: str) -> ShortDef | None:
         definitions = self.dictionary.get(word, [])
         if len(definitions) == 0:
