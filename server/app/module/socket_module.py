@@ -22,6 +22,9 @@ class SocketModule:
     def set_loop(self, loop: asyncio.AbstractEventLoop | None) -> None:
         self._loop = loop
 
+    def is_connected(self, sid: str) -> bool:
+        return self.server.manager.is_connected(sid, "/")
+
     def emit(self, event: str, data=None, **kwargs) -> None:
         if self._loop is None or not self._loop.is_running():
             logger.debug(f"Dropping socket emit '{event}': no running event loop")

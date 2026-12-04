@@ -16,6 +16,7 @@ const mockEmit = vi.fn();
 vi.mock("socket.io-client", () => {
   return {
     io: vi.fn(() => ({
+      id: "word-check-sid",
       on: mockOn,
       once: mockOnce,
       off: mockOff,
@@ -51,7 +52,7 @@ describe("WordCheckForm", () => {
     render(<WordCheckForm onReady={onReady} />);
 
     expect(getCallbackForEvent("word_check")).toBeDefined();
-    expect(mockOnce).toHaveBeenCalledWith("connect", onReady);
+    expect(mockOnce).toHaveBeenCalledWith("connect", expect.any(Function));
     expect(mockOn.mock.invocationCallOrder[0]).toBeLessThan(
       mockOnce.mock.invocationCallOrder[0],
     );
@@ -59,6 +60,7 @@ describe("WordCheckForm", () => {
 
     mockOnce.mock.calls[0][1]();
     expect(onReady).toHaveBeenCalledOnce();
+    expect(onReady).toHaveBeenCalledWith("word-check-sid");
   });
 
   test("renders word data when socket emits", async () => {

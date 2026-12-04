@@ -15,7 +15,7 @@ def test_process_words_completes_word_check_after_all_inputs(monkeypatch):
     monkeypatch.setattr(frequency_service.socketio, "emit", calls.emit)
 
     frequency_service.process_words(
-        ProcessSettings.from_json({"inputs": ["first", "second"]})
+        ProcessSettings.from_json({"inputs": ["first", "second"]}), "client-sid"
     )
 
     relevant_calls = [
@@ -24,8 +24,8 @@ def test_process_words_completes_word_check_after_all_inputs(monkeypatch):
         if recorded[0] == "ask_user" or recorded.args[0] == "word_check_complete"
     ]
     assert relevant_calls == [
-        call.ask_user({}),
-        call.ask_user({}),
+        call.ask_user({}, "client-sid"),
+        call.ask_user({}, "client-sid"),
         call.emit("word_check_complete", {}),
     ]
 

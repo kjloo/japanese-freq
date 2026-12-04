@@ -13,9 +13,15 @@ import styles from "./MineMenu.module.css";
 
 const socket = io("http://localhost:8000");
 
-const requestProcessing = async (settings: ProcessVideoSettings) => {
+const requestProcessing = async (
+  settings: ProcessVideoSettings,
+  wordCheckSid?: string,
+) => {
   try {
-    const response = await axios.post("/api/frequency/process", settings);
+    const response = await axios.post("/api/frequency/process", {
+      ...settings,
+      word_check_sid: wordCheckSid,
+    });
     if (response.status !== 200) {
       throw new Error("Failed to start process");
     }
@@ -85,9 +91,12 @@ const Mine: FunctionComponent = () => {
     }
   };
 
-  const handleWordCheckReady = useCallback(() => {
-    void requestProcessing(settings);
-  }, [settings]);
+  const handleWordCheckReady = useCallback(
+    (sid: string) => {
+      void requestProcessing(settings, sid);
+    },
+    [settings],
+  );
 
   const handleInputSelectorCancel = () => {
     setViewState(ViewState.Welcome); // Reset to Welcome if canceled
