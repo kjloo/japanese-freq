@@ -142,6 +142,9 @@ Saves the MP3 under `server/output/` and returns a playable URL.
 - **Response**: `{"filepath": "/api/output/<file>.mp3", "filename": string, "mode": string}`
 - **Status**: `400` on validation failure, `500` on provider failure
 
+When `TTS_REFERENCE_ROOT` is set, clone requests use reference paths
+relative to the dataset, rooted at that directory on the sidecar host.
+
 ### GET /api/generate/status
 - **Response**: `{"provider": string, "available": bool, "model": string}` —
   health-checks the TTS sidecar.

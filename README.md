@@ -112,9 +112,11 @@ Compose. Docker defaults to `host.docker.internal` instead of the container's
 loopback; the sidecar must listen on an address Docker can reach. The MLX
 targets bind to loopback by default; only change `MLX_HOST` on a trusted
 network. For hosted chat, set `LLM_PROVIDER=openrouter` and
-`OPENROUTER_API_KEY` in `.env`. For TTS voice cloning, run the backend and
-speech sidecar on the same host, where both can use the same absolute paths
-to the reference files under `my_dataset/` (`train.jsonl` and WAVs).
+`OPENROUTER_API_KEY` in `.env`. For TTS voice cloning, put `train.jsonl`
+and its reference WAVs under `my_dataset/`. Compose sends the sidecar the
+host path to each WAV, not the path inside the container. If the sidecar
+uses a different dataset location, mirror the same relative WAV paths
+there and set `DOCKER_TTS_REFERENCE_ROOT` to its absolute dataset path.
 
 Anki is optional; install AnkiConnect in a running Anki instance for deck
 integration. The default host is localhost when running locally and
