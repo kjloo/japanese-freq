@@ -6,16 +6,20 @@ import {
   act,
 } from "@testing-library/react";
 import { vi } from "vitest";
+import { io } from "socket.io-client";
 
 // Create mock functions at module scope (hoisted with vi.mock)
 const mockOn = vi.fn();
+const mockOnce = vi.fn();
 const mockOff = vi.fn();
 const mockEmit = vi.fn();
 
 vi.mock("socket.io-client", () => {
   return {
     io: vi.fn(() => ({
+      id: "word-check-sid",
       on: mockOn,
+      once: mockOnce,
       off: mockOff,
       emit: mockEmit,
       disconnect: vi.fn(),
@@ -41,7 +45,24 @@ describe("WordCheckForm", () => {
 
   test("shows waiting message initially", () => {
     render(<WordCheckForm />);
+    expect(io).toHaveBeenCalledWith();
     expect(screen.getByText(/waiting for a word/i)).toBeInTheDocument();
+  });
+
+  test("signals readiness only after subscribing and connecting", () => {
+    const onReady = vi.fn();
+    render(<WordCheckForm onReady={onReady} />);
+
+    expect(getCallbackForEvent("word_check")).toBeDefined();
+    expect(mockOnce).toHaveBeenCalledWith("connect", expect.any(Function));
+    expect(mockOn.mock.invocationCallOrder[0]).toBeLessThan(
+      mockOnce.mock.invocationCallOrder[0],
+    );
+    expect(onReady).not.toHaveBeenCalled();
+
+    mockOnce.mock.calls[0][1]();
+    expect(onReady).toHaveBeenCalledOnce();
+    expect(onReady).toHaveBeenCalledWith("word-check-sid");
   });
 
   test("renders word data when socket emits", async () => {

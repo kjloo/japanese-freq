@@ -15,41 +15,44 @@ text-to-speech generation:
 ## Project Setup
 
 ### `make setup`
-Installs server (`.direnv` venv) and client (`node_modules`) deps; checks
-for `ffmpeg`.
+Installs server (`.direnv/python-3.13` venv) and client (`node_modules`)
+dependencies. See the README for platform prerequisites and Git LFS setup.
 
 ### Manual dependencies
 ```bash
-brew install ffmpeg   # system encoding for TTS output
-direnv allow          # runs .envrc: builds the .direnv/ venv (pyenv Python 3.13) and installs requirements.txt
+direnv allow          # optionally load .env and activate Make's venv
+make hooks/install    # optionally install the pre-commit hook after setup
 ```
 
 ## Running the Project
 
 ### Full stack
 ```bash
-make dev    # attached, hot reload — starts mongo + both sidecars + uvicorn --reload + vite
-make run    # detached — same services, logs to logs/*.log
-make stop   # stop everything (ports 8000/5173, sidecars, compose)
+make dev          # attached, hot reload — MongoDB + Uvicorn + Vite
+make run          # detached — same services, logs in .direnv/run/
+make stop         # stop detached web processes and Compose
+make docker/run   # bundled UI/API + MongoDB in Docker
+make docker/stop  # stop Compose, keeping MongoDB data
 ```
 
 ### Individually
 ```bash
-make server/run   # infra/up (mongo + sidecars) + uvicorn --reload on :8000
+make server/run   # MongoDB + Uvicorn --reload on :8000
 make client/run   # vite dev server on :5173 (proxies /api to :8000)
 ```
 
 ### Sidecars only
 ```bash
-make sidecar/run       # mlx_lm server :8080
-make tts-sidecar/run   # mlx_audio server :8081 → logs/tts-sidecar.log
-make infra/up          # mongo health + wait for both sidecars
+make sidecar/setup     # install optional MLX dependencies on Apple Silicon
+make sidecar/run       # mlx_lm.server :8080, foreground
+make tts-sidecar/run   # mlx_audio.server :8081, foreground
+make infra/up          # start MongoDB only and wait for health
 ```
 
 ### Cache cleanup
 ```bash
-make clean    # server + client + docker cleanup
-make server/clean   # also kills sidecar processes
+make clean          # server and client cleanup
+make server/clean   # remove Python caches
 ```
 
 ## Lint / Format
@@ -60,6 +63,13 @@ make client/lint    # eslint --fix
 make client/format  # prettier --write
 make format         # both formatters
 ```
+
+## Server Logging
+
+Do not use raw `print()` statements. Import `logger` from
+`app.module.logging_module` and use the appropriate level: `debug` for
+diagnostics, `info` for significant normal events, `warning` for unexpected
+but recoverable conditions, and `error` for failed operations.
 
 ## Documentation Conventions
 - **Specs describe current behavior only.** `spec.md` (root) covers the
@@ -72,11 +82,18 @@ make format         # both formatters
   `.agents/skills/specs-and-plans/SKILL.md`.
 
 ## Testing
-- Run `make server/test` and `make client/test` to verify all unit tests
+- Run `make server/test` and `make client/test` to verify all tests
   pass before committing.
-- Server tests live under `server/tests/` (controller/service/gateway
-  mirror the `app/` tree).
-- Client tests live alongside source in `client/src/**/__tests__/`.
+- Server tests live under `server/tests/`, split by type (see
+  `server/tests/README.md`):
+  - `unit/` mirrors `app/` one-to-one: `app/<path>/<name>.py` is tested by
+    `tests/unit/<path>/test_<name>.py` (`make server/test/unit`, no Docker).
+  - `functional/` exercises several modules together in-process, e.g. an
+    API route through its service (`make server/test/functional`).
+  - `integration/` runs against real infrastructure such as MongoDB in
+    Docker (`make server/test/integration`).
+- Client tests live alongside source in `client/src/**/__tests__/`, named
+  after the file they test (`WordCheckForm.tsx` -> `WordCheckForm.test.tsx`).
 - **Development requires that both server and client tests pass before
   committing.**
 - Lint (`make server/lint`, `make client/lint`) and format
@@ -112,23 +129,14 @@ make format         # both formatters
   lint/format → `make server/lint` / `make server/format` /
   `make client/lint` / `make client/format`; servers → `make server/run`
   / `make client/run`; full stack → `make dev` / `make run`.
-- **Python/pip:** Never run `pip` from the local desktop/Homebrew
-  Python — only ever run `pip` inside the repo's direnv-managed
-  virtualenv (`.direnv/python-3.13`, created by `.envrc` from the
-  pyenv-installed Python). Do not invoke `pip` directly for installs —
-  always use `make server/setup`, which runs
-  `pip install -r requirements.txt` in the right place (`.envrc` also
-  re-syncs automatically when `requirements.txt` changes). With direnv
-  active, `make` targets already run inside the venv; in non-interactive
-  shells or worktrees where `.direnv` is not bootstrapped, put the main
-  checkout's venv on `PATH` first (e.g.
-  `PATH="/Users/kaleb/Documents/Code/japanese-freq/.direnv/python-3.13/bin:$PATH" make server/test`)
-  or use `direnv exec .`. Do not install packages into the global Python
-  or create throwaway venvs.
+- **Python/pip:** Always use `make server/setup` to install or update
+  dependencies in `.direnv/python-3.13`. Make targets use that environment
+  even without direnv; when enabled, direnv also activates it in the shell.
+  Do not install packages into the global Python or create throwaway venvs.
 - **Test environment:** If FastAPI `TestClient` fails with
   `Client.__init__() got an unexpected keyword argument 'app'`, the
-  command ran outside the repo venv — re-enter the directory so direnv
-  loads (or prefix with `direnv exec .`) and re-run `make server/setup`.
+  command ran outside the repo venv — run `make server/setup` and use
+  `make server/test`.
 - **Minimize approval prompts:** Batch local-machine commands into as
   few invocations as possible, and clean up temporary files and
   worktrees in the same step.

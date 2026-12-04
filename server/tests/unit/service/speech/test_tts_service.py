@@ -1,3 +1,4 @@
+from pathlib import Path
 from unittest.mock import patch
 
 import pytest
@@ -47,6 +48,38 @@ def test_generate_speech_clone_calls_gateway(mock_gateway, tmp_path):
     assert request["lang_code"] == "English"
     assert request["ref_text"] == "ref transcript"
     assert request["ref_audio"].endswith("ref.wav")
+
+
+@patch("app.service.speech.tts_service.tts_gateway")
+def test_generate_speech_clone_uses_sidecar_dataset_path(
+    mock_gateway, monkeypatch, tmp_path
+):
+    jsonl = tmp_path / "dataset" / "train.jsonl"
+    jsonl.parent.mkdir()
+    jsonl.write_text(
+        '{"name":"Fiora","label":"normal","audio":"clips/ref.wav","text":"reference"}\n',
+        encoding="utf-8",
+    )
+    host_dataset = tmp_path / "host checkout" / "my_dataset"
+    monkeypatch.setattr(tts_service.DatasetService, "JSONL_PATH", str(jsonl))
+    monkeypatch.setattr(tts_service.tts_config, "reference_root", str(host_dataset))
+    monkeypatch.setattr(
+        tts_service, "get_unique_path", lambda *args, **kwargs: tmp_path / "clone.mp3"
+    )
+    mock_gateway.generate_speech.return_value = b"fake-mp3"
+
+    tts_service.generate_speech(
+        {
+            "mode": "clone",
+            "text": "Hello",
+            "lang": "English",
+            "name": "Fiora",
+            "ref": "normal",
+        }
+    )
+
+    request = mock_gateway.generate_speech.call_args[0][0]
+    assert Path(request["ref_audio"]) == host_dataset / "clips" / "ref.wav"
 
 
 @patch("app.service.speech.tts_service.tts_gateway")

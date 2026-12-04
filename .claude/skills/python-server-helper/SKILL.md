@@ -25,6 +25,9 @@ Server code generator for FastAPI architecture following project patterns. Autom
 - Register routers in app_module.py via `app.include_router`
 - Include mocks in tests
 - When changing Python files, validate with `make server/test`
+- Never use raw `print()`. Use `logger` from `app.module.logging_module`:
+  debug for diagnostics, info for significant normal events, warning for
+  unexpected recoverable conditions, and error for failed operations.
 
 ### Server Package Layout
 - `main.py` – FastAPI app bootstrap, router registration, and the Socket.IO ASGI wrapper.
@@ -127,8 +130,9 @@ Below are reference implementations (golden files) that illustrate how the core 
 Use these files as “golden” references when extending the codebase with new routes, services, forms, or repositories. The patterns (router registration, BaseForm inheritance, repository usage) are consistent throughout the project.
 
 ### Testing Requirements
-- Unit tests using pytest/mocker under `server/tests/` (one file per controller in `tests/controller/`)
+- Unit tests under `server/tests/unit/`, mirroring `app/` (one `test_<name>.py` per `app/` file)
+- Functional tests (several modules together) under `server/tests/functional/`
+- Integration tests (real MongoDB in Docker) under `server/tests/integration/`
 - `fastapi.testclient.TestClient` fixtures provided by `server/tests/conftest.py`
-- Integration tests via `make server/test`
 - Cover error handling patterns
 - Enforce module structure

@@ -1,48 +1,69 @@
+x-local-data: &local-data
+  type: bind
+  bind:
+    create_host_path: false
+
 services:
   japanese-freq:
-    container_name: japanese_freq
     build: .
+    user: "${APP_USER:-0:0}"
     depends_on:
       mongodb:
         condition: service_healthy
     env_file:
-      - .env
+      - path: .env
+        required: false
+    environment:
+      MONGO_HOST: mongodb
+      MONGO_PORT: 27017
+      MONGO_USER:
+      MONGO_PASSWORD:
+      ANKI_SERVER_URL: ${DOCKER_ANKI_SERVER_URL:-http://host.docker.internal:8765}
+      LLM_SERVER_URL: ${DOCKER_LLM_SERVER_URL:-http://host.docker.internal:8080/v1}
+      TTS_SERVER_URL: ${DOCKER_TTS_SERVER_URL:-http://host.docker.internal:8081/v1}
+      TTS_REFERENCE_ROOT: ${DOCKER_TTS_REFERENCE_ROOT:-${PWD}/my_dataset}
+    extra_hosts:
+      - host.docker.internal:host-gateway
     volumes:
-      - ./output:/server/output
-      - ./input:/server/input
-      - ./dictionaries:/server/dictionaries
-      - ./.ignorelist.json:/server/.ignorelist.json
+      - <<: *local-data
+        source: ./output
+        target: /server/output
+      - <<: *local-data
+        source: ./input
+        target: /server/input
+      - <<: *local-data
+        source: ./dictionaries
+        target: /server/dictionaries
+      - <<: *local-data
+        source: ./.ignorelist.json
+        target: /server/.ignorelist.json
+      - <<: *local-data
+        source: ./my_dataset
+        target: /my_dataset
+        read_only: true
     ports:
-      - ${SERVER_PORT:-8000}:8000
+      - "${SERVER_BIND:-127.0.0.1}:${SERVER_PORT:-8000}:8000"
     healthcheck:
-      test: [ "CMD", "curl", "-f", "http://localhost:8000/health" ]
-      interval: 30s
-      timeout: 10s
-      retries: 3
-    networks:
-      - internal
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health', timeout=3)"]
+      interval: 5s
+      timeout: 5s
+      retries: 12
 
   mongodb:
     image: mongo:8.0.8
-    container_name: mongodb
     environment:
-      MONGO_INITDB_ROOT_USERNAME: tinkerm0nk3y808
-      MONGO_INITDB_ROOT_PASSWORD: tinkerm0nk3y808
+      MONGO_INITDB_ROOT_USERNAME: ${MONGO_USER:-tinkerm0nk3y808}
+      MONGO_INITDB_ROOT_PASSWORD: ${MONGO_PASSWORD:-tinkerm0nk3y808}
       MONGO_INITDB_DATABASE: language
     ports:
-      - "27017:27017"
+      - "127.0.0.1:${MONGO_PORT:-27017}:27017"
     volumes:
       - mongo_data:/data/db
-    networks:
-      - internal
     healthcheck:
-      test: [ "CMD", "mongosh", "--quiet", --eval", "db.adminCommand('ping')" ]
-      interval: 30s
-      timeout: 10s
-      retries: 5
+      test: ["CMD", "mongosh", "--quiet", "--eval", "db.adminCommand('ping')"]
+      interval: 5s
+      timeout: 5s
+      retries: 12
 
 volumes:
   mongo_data:
-
-networks:
-  internal:

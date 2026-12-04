@@ -97,8 +97,8 @@ class WordRepository:
 - Writes the ignore list to a JSON file (`.ignorelist.json`)
 - Enables offline backup and git tracking
 
-#### `ask_user(content: dict) -> dict`
-- Interactive SocketIO-based user prompt
+#### `ask_user(entries: dict[str, WordEntry], sid: str) -> dict[str, WordEntry]`
+- Sends Socket.IO prompts to the requesting session and accepts its response for the current word
 - User indicates if they know each word
 - Known words are added to ignore list
 - Unknown words remain in the content dictionary
@@ -155,23 +155,25 @@ IGNORE_POS = ["助動詞", "補助記号", "助詞"]  # Parts of speech to exclu
 
 ### Main Functions:
 
-#### `process_words(process_settings: ProcessSettings)`
+#### `process_words(process_settings: ProcessSettings, word_check_sid: str | None)`
 - Iterates through selected input files
 - Calls `_process_input()` for each file
+- Prompts via `ask_user()` when a Word Check session ID is provided, and emits
+  `word_check_complete` after the last selected input has been checked
 - Writes results to JSON output files
 - Emits progress updates via SocketIO
 
 #### `process_video(process_settings: ProcessSettings) -> dict[str, WordEntry]`
 - Similar to `process_words()` but for single video input
 - Returns word frequency dictionary directly (no file write)
+- Does not prompt the user or emit `word_check_complete`
 
 #### `_process_input(source, settings: ProcessSettings) -> dict[str, WordEntry]`
 Coordinates the word extraction pipeline:
 1. Retrieves current ignore list
 2. Parses file content
 3. Analyzes content → word frequency dictionary
-4. Optionally prompts user via `ask_user()`
-5. Returns filtered/sorted word dictionary
+4. Returns filtered/sorted word dictionary
 
 #### `_analyze_content(content, ignore_list, settings: ProcessSettings) -> dict[str, WordEntry]`
 **Core word analysis algorithm**:
@@ -285,7 +287,7 @@ class ProcessSettings:
 │  - update_from_anki(deck_id, field_name)                    │
 │  - update_from_file()                                       │
 │  - export_to_file()                                         │
-│  - ask_user(content)                                        │
+│  - ask_user(entries, sid)                                   │
 └────────────┬─────────────────────────┬──────────────────────┘
              │                         │
              ▼                         ▼
@@ -330,7 +332,7 @@ _analyze_content()
          └─> Build frequency map with filtering
          │
          ▼
-Optional: word_service.ask_user() [SocketIO prompts]
+Optional: word_service.ask_user(entries, sid) [Socket.IO prompts]
          │
          ▼
 io_service.write_to_json() [Output file]

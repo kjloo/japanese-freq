@@ -10,7 +10,7 @@ from app.module.socket_module import socketio
 from app.service import io_service, subtitle_service, word_service
 
 
-def process_words(process_settings: ProcessSettings):
+def process_words(process_settings: ProcessSettings, word_check_sid: str | None):
     logger.debug(f"Processing Words: {process_settings}")
     progress: Progress = Progress()
 
@@ -23,6 +23,10 @@ def process_words(process_settings: ProcessSettings):
     for processed, sc in enumerate(pending_process, start=1):
         logger.debug(f"Processing file: {sc.get_name()}")
         entries = _process_input(sc, process_settings)
+        if word_check_sid is not None:
+            entries = word_service.ask_user(entries, word_check_sid)
+        if processed == len(pending_process):
+            socketio.emit("word_check_complete", {})
         sc.download_media(entries.values())
         data = {word: entry.to_export_dict() for word, entry in entries.items()}
         io_service.write_to_json(data, sc.get_output_file())
@@ -40,11 +44,7 @@ def _process_input(
     source: SourceContent, settings: ProcessSettings
 ) -> dict[str, WordEntry]:
     ignore_list = word_service.get_ignore_list()
-    entries = _analyze_content(source.parse_file(), ignore_list, settings)
-    if settings.word_check:
-        entries = word_service.ask_user(entries)
-    socketio.emit("word_check_complete", {})
-    return entries
+    return _analyze_content(source.parse_file(), ignore_list, settings)
 
 
 def _analyze_content(

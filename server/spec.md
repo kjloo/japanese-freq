@@ -44,18 +44,22 @@ server on `:5173`).
 
 ### GET /api/io/inputs
 Lists the names of all input sources found under `input/`.
+Video sources require a video and subtitles. An optional `.offset` file sets
+the starting timestamp for audio extraction; the default is zero.
 
 - **Response**: `{"inputs": string[]}`
 
 ### POST /api/frequency/process
 Starts frequency analysis over the selected inputs on a background thread.
 Progress is emitted on the `progress` socket event.
+Subtitle analysis includes the final cue even without a trailing blank line.
 Each word is represented internally by a `WordEntry` with its dictionary
 definition and one sentence reference per occurrence. Results are ordered by
 descending frequency and exported to JSON keyed by word, with
 `frequency`, `definition` (an object or `false`), and `sentences` fields.
 
 - **Body**: `{"inputs": string[], "word_check": bool, "freq_min": int, "requires_definition": bool, "min_word_length": int}`
+- **Word Check**: When enabled, the body must also include `word_check_sid`, the connected Socket.IO session ID that receives prompts and answers them.
 - **Response**: `{"status": "started"}`
 
 ### GET /api/word/ignore-list/export → POST
@@ -147,6 +151,9 @@ Saves the MP3 under `server/output/` and returns a playable URL.
 - **Response**: `{"filepath": "/api/output/<file>.mp3", "filename": string, "mode": string}`
 - **Status**: `400` on validation failure, `500` on provider failure
 
+When `TTS_REFERENCE_ROOT` is set, clone requests use reference paths
+relative to the dataset, rooted at that directory on the sidecar host.
+
 ### GET /api/generate/status
 - **Response**: `{"provider": string, "available": bool, "model": string}` —
   health-checks the TTS sidecar.
@@ -176,8 +183,8 @@ Debug endpoint that raises `ValueError` → `400`.
 |-------|-----------|---------|---------|
 | `progress` | server → client | `{"progress": float}` | Percent complete during `/api/frequency/process` |
 | `word_check` | server → client | `{"word": string, "frequency": int, "definition": object\|false}` | Ask the user whether they know a word |
-| `word_response` | client → server | `{"word": string, "answer": bool}` | User's answer; `true` adds the word to the ignore list |
-| `word_check_complete` | server → client | `{}` | Word check phase finished |
+| `word_response` | client → server | `{"word": string, "answer": bool}` | Answer from the prompted socket for its current word; `true` adds the word to the ignore list |
+| `word_check_complete` | server → client | `{}` | Word check phase finished for all selected Mine inputs; video playback does not emit it |
 
 ## Error mapping
 | Exception | Status | Body |

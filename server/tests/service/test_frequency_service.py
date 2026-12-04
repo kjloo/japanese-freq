@@ -56,7 +56,7 @@ def test_text_export_keeps_legacy_sentence_keys(tmp_path, monkeypatch):
     monkeypatch.setattr(frequency_service.dictionary, "short_lookup", lambda _: None)
 
     frequency_service.process_words(
-        ProcessSettings([source.get_name()], False, 1, False, 1)
+        ProcessSettings([source.get_name()], False, 1, False, 1), None
     )
 
     with open(source.get_output_file(), encoding="utf-8") as output:
@@ -109,7 +109,7 @@ def test_subtitle_response_and_media_export_keep_their_shapes(
     assert sentence["end_time"] == "00:00:02.000"
     extract.assert_not_called()
 
-    frequency_service.process_words(settings)
+    frequency_service.process_words(settings, None)
 
     extract.assert_called_once_with(
         sentence["start_time"], sentence["end_time"], sentence["audio"]
@@ -154,17 +154,16 @@ def test_word_check_keeps_prompt_shape_and_filters_known_word(monkeypatch):
         "猫", ShortDef("cat", "猫", "ねこ", "neko"), [JapaneseContent("猫。")]
     )
     update = Mock()
-    event = Mock()
-    socket = Mock()
-    monkeypatch.setattr(word_service, "_update_ignore_list", update)
-    monkeypatch.setattr(word_service, "Event", lambda: event)
-    monkeypatch.setattr(word_service, "socketio", socket)
-    event.wait.side_effect = lambda: socket.on_event.call_args.args[1](
-        {"word": "猫", "answer": True}
+    emit = Mock(
+        side_effect=lambda event, payload, *, to: word_service._handle_response(
+            to, {"word": payload["word"], "answer": True}
+        )
     )
+    monkeypatch.setattr(word_service, "_update_ignore_list", update)
+    monkeypatch.setattr(word_service.socketio, "emit", emit)
 
-    assert word_service.ask_user({"猫": entry}) == {}
-    socket.emit.assert_called_once_with(
+    assert word_service.ask_user({"猫": entry}, "client-sid") == {}
+    emit.assert_called_once_with(
         "word_check",
         {
             "word": "猫",
@@ -176,5 +175,49 @@ def test_word_check_keeps_prompt_shape_and_filters_known_word(monkeypatch):
                 "romaji": "neko",
             },
         },
+        to="client-sid",
     )
     update.assert_called_once_with(["猫"])
+
+
+def test_process_words_completes_word_check_after_all_inputs(monkeypatch):
+    sources = [Mock(get_name=Mock(return_value=name)) for name in ("first", "second")]
+    monkeypatch.setattr(frequency_service.file_manager, "source_content", sources)
+    monkeypatch.setattr(frequency_service, "_analyze_content", Mock(return_value={}))
+    monkeypatch.setattr(frequency_service.io_service, "write_to_json", Mock())
+    calls = Mock()
+    calls.ask_user.return_value = {}
+    monkeypatch.setattr(frequency_service.word_service, "ask_user", calls.ask_user)
+    monkeypatch.setattr(frequency_service.socketio, "emit", calls.emit)
+
+    frequency_service.process_words(
+        ProcessSettings.from_json({"inputs": ["first", "second"]}), "client-sid"
+    )
+
+    relevant_calls = [
+        recorded
+        for recorded in calls.mock_calls
+        if recorded[0] == "ask_user" or recorded.args[0] == "word_check_complete"
+    ]
+    assert relevant_calls == [
+        call.ask_user({}, "client-sid"),
+        call.ask_user({}, "client-sid"),
+        call.emit("word_check_complete", {}),
+    ]
+
+
+def test_process_video_without_word_check_does_not_emit_completion(monkeypatch):
+    monkeypatch.setattr(
+        frequency_service.file_manager, "get_video_by_name", Mock(return_value=Mock())
+    )
+    monkeypatch.setattr(frequency_service, "_analyze_content", Mock(return_value={}))
+    emit = Mock()
+    monkeypatch.setattr(frequency_service.socketio, "emit", emit)
+
+    assert (
+        frequency_service.process_video(
+            ProcessSettings.from_json({"inputs": ["video"], "word_check": False})
+        )
+        == {}
+    )
+    emit.assert_not_called()

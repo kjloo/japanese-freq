@@ -24,14 +24,16 @@ design from prompt descriptions, with MP3 output.
     `POST /v1/audio/speech`; clone model
     `mlx-community/Qwen3-TTS-12Hz-1.7B-Base-8bit`, design model
     `mlx-community/Qwen3-TTS-12Hz-1.7B-VoiceDesign-bf16`
-- **Infra**: MongoDB via Docker Compose (`make infra/up` also ensures
-  both sidecars are up and waits for them).
+- **Infra**: MongoDB via Docker Compose (`make infra/up`). `make dev`
+  runs the API and Vite locally; `make docker/run` runs the API and bundled
+  client in Docker. Neither mode starts or waits for the optional sidecars.
+  The browser uses the app origin for API and Socket.IO connections.
 - **TTS dataset**: `my_dataset/` at repo root (gitignored) — character
-  wavs + `train.jsonl`. Generated MP3s land in `server/output/` and are
+  wavs + `train.jsonl`. Generated MP3s land in `output/` and are
   served at `/api/output/`.
 
 ## Contributing
-Run `make setup` (ffmpeg via Homebrew + venv + npm deps), then
+Install the prerequisites in the README, run `make setup`, then
 `make dev` for the full stack. All development rules live in
 `AGENTS.md`; the canonical workflow is
 `.agents/skills/feature-workflow/SKILL.md`.

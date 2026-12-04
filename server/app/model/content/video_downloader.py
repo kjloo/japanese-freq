@@ -6,10 +6,11 @@ from app.module.logging_module import logger
 
 
 class VideoDownloader:
-    def __init__(self, video_file: str, offset_file: str):
+    def __init__(self, video_file: str, offset_file: str | None):
         offset = "00:00:00.000"
-        with open(offset_file) as f:
-            offset = f.read().strip()
+        if offset_file is not None:
+            with open(offset_file) as f:
+                offset = f.read().strip()
         self.video_file = video_file
         self.in_file = ffmpeg.input(self.video_file, ss=offset).audio
 

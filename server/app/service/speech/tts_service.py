@@ -94,6 +94,10 @@ def generate_speech(payload: dict) -> dict:
     if mode == "clone":
         ref_entry = DatasetService.get_reference(name, ref)
         ref_audio_path = DatasetService.get_reference_audio_path(name, ref)
+        if tts_config.reference_root:
+            dataset_dir = Path(DatasetService.JSONL_PATH).parent.resolve()
+            relative_path = ref_audio_path.resolve().relative_to(dataset_dir)
+            ref_audio_path = Path(tts_config.reference_root) / relative_path
         speech_request["ref_audio"] = str(ref_audio_path)
         speech_request["ref_text"] = ref_entry["text"]
     else:
