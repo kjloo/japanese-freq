@@ -9,8 +9,9 @@ Real-time progress and interactive word checks are delivered over Socket.IO
 ## Purpose
 Expose an HTTP API + Socket.IO channel for the React client to list input
 sources, run frequency analysis, manage the ignore list, stream video with
-styled subtitles, sync/manage Anki decks and card configs, and chat with the
-configured LLM provider.
+styled subtitles, sync/manage Anki decks and card configs, chat with the
+configured LLM provider, and generate speech (voice clone / voice design)
+via the mlx-audio TTS sidecar.
 
 ## Base URL
 `http://localhost:8000`
@@ -122,6 +123,39 @@ Generates text from the configured LLM provider (MLX sidecar or OpenRouter).
 
 ### GET /api/llm/status
 - **Response**: `{"provider": string, "available": bool, "config": {"temperature": float, "max_tokens": int, "timeout": int}}`
+
+### POST /api/generate/
+Generates speech via the `mlx_audio.server` sidecar (`TTS_SERVER_URL`,
+default `http://localhost:8081/v1`, endpoint `POST /v1/audio/speech`).
+Saves the MP3 under `server/output/` and returns a playable URL.
+
+- **Body**:
+  - `text` (string, required), `lang` (string, required)
+  - `mode` (`"clone"` | `"generate"` — inferred from `name`+`ref` if omitted)
+  - clone: `name` + `ref` (character name and ref label from `my_dataset/`)
+  - generate: `instruct` (voice description)
+  - optional `filename`, `instruct` (clone style hint), and sampling
+    params `temperature`, `top_k`, `top_p`, `repetition_penalty`,
+    `max_tokens`
+- **Response**: `{"filepath": "/api/output/<file>.mp3", "filename": string, "mode": string}`
+- **Status**: `400` on validation failure, `500` on provider failure
+
+### GET /api/generate/status
+- **Response**: `{"provider": string, "available": bool, "model": string}` —
+  health-checks the TTS sidecar.
+
+### GET /api/dataset/characters
+All TTS clone characters and their available reference clips from
+`my_dataset/`.
+
+- **Response**: `{"characters": [{"name": string, "refs": string[]}]}`
+
+### GET /api/languages/
+- **Response**: `{"languages": string[]}` — languages supported by the
+  TTS models.
+
+### GET /api/output/{filename}
+Static mount serving generated MP3s from `server/output/`.
 
 ### GET /api/debug/serde
 Debug endpoint returning a serialized sample object.

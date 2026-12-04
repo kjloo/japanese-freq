@@ -1,0 +1,105 @@
+from unittest.mock import patch
+
+import pytest
+
+from app.service.speech import tts_service
+
+
+@patch("app.service.speech.tts_service.tts_gateway")
+def test_generate_speech_clone_calls_gateway(mock_gateway, tmp_path):
+    out_path = tmp_path / "Fiora_hello_01.mp3"
+    mock_gateway.generate_speech.return_value = b"fake-mp3-bytes"
+
+    with (
+        patch.object(
+            tts_service.DatasetService,
+            "get_reference",
+            return_value={"text": "ref transcript"},
+        ),
+        patch.object(
+            tts_service.DatasetService,
+            "get_reference_audio_path",
+            return_value=tmp_path / "ref.wav",
+        ),
+        patch.object(tts_service, "get_unique_path", return_value=out_path),
+    ):
+        result = tts_service.generate_speech(
+            {
+                "mode": "clone",
+                "text": "Hello world",
+                "lang": "English",
+                "name": "Fiora",
+                "ref": "normal",
+                "filename": "hello",
+            }
+        )
+
+    assert result == {
+        "filepath": "/api/output/Fiora_hello_01.mp3",
+        "filename": "Fiora_hello_01.mp3",
+        "mode": "clone",
+    }
+    assert out_path.read_bytes() == b"fake-mp3-bytes"
+
+    request = mock_gateway.generate_speech.call_args[0][0]
+    assert request["model"] == tts_service.MODEL_IDS["clone"]
+    assert request["input"] == "Hello world"
+    assert request["lang_code"] == "English"
+    assert request["ref_text"] == "ref transcript"
+    assert request["ref_audio"].endswith("ref.wav")
+
+
+@patch("app.service.speech.tts_service.tts_gateway")
+def test_generate_speech_generate_uses_instruct_and_sampling(mock_gateway, tmp_path):
+    out_path = tmp_path / "Design_hello_01.mp3"
+    mock_gateway.generate_speech.return_value = b"fake-mp3-bytes"
+
+    with patch.object(tts_service, "get_unique_path", return_value=out_path):
+        result = tts_service.generate_speech(
+            {
+                "mode": "generate",
+                "text": "Hello world",
+                "lang": "English",
+                "filename": "hello",
+                "instruct": "A calm voice",
+                "temperature": 0.8,
+                "top_k": "40",
+                "top_p": 0.95,
+                "repetition_penalty": 1.1,
+                "max_tokens": "1024",
+            }
+        )
+
+    assert result["mode"] == "generate"
+    assert result["filename"] == "Design_hello_01.mp3"
+
+    request = mock_gateway.generate_speech.call_args[0][0]
+    assert request["model"] == tts_service.MODEL_IDS["generate"]
+    assert request["instruct"] == "A calm voice"
+    # Sampling values are coerced to numbers
+    assert request["temperature"] == 0.8
+    assert request["top_k"] == 40
+    assert request["top_p"] == 0.95
+    assert request["repetition_penalty"] == 1.1
+    assert request["max_tokens"] == 1024
+    assert "ref_audio" not in request
+
+
+@patch("app.service.speech.tts_service.tts_gateway")
+def test_generate_speech_raises_on_gateway_failure(mock_gateway):
+    mock_gateway.generate_speech.return_value = None
+
+    with pytest.raises(Exception, match="TTS provider returned no audio"):
+        tts_service.generate_speech(
+            {
+                "mode": "generate",
+                "text": "Hello",
+                "lang": "English",
+                "instruct": "A calm voice",
+            }
+        )
+
+
+def test_generate_speech_invalid_mode():
+    with pytest.raises(ValueError, match="Invalid mode"):
+        tts_service.generate_speech({"mode": "bogus", "text": "Hi", "lang": "English"})

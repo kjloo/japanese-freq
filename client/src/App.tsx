@@ -1,10 +1,10 @@
 import { lazy, Suspense } from "react";
-import { Routes } from "react-router";
-import { BrowserRouter as Router, Route } from "react-router-dom";
+import { BrowserRouter as Router, Route, Routes } from "react-router-dom";
 import WelcomeCard from "./components/WelcomeCard/WelcomeCard";
 
 const MineMenu = lazy(() => import("./components/MineMenu/MineMenu"));
 const Chat = lazy(() => import("./components/Chat/Chat"));
+const TTS = lazy(() => import("./components/TTS/TTS"));
 
 function App() {
   return (
@@ -17,6 +17,7 @@ function App() {
                 <Route path="/" element={<WelcomeCard />} />
                 <Route path="/mine" element={<MineMenu />} />
                 <Route path="/chat" element={<Chat />} />
+                <Route path="/tts" element={<TTS />} />
                 <Route path="*" element={<div>Page not found</div>} />
               </Routes>
             </div>

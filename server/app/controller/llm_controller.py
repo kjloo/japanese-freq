@@ -25,7 +25,7 @@ def generate_response(payload: dict):
 
         return {"response": response_text}
 
-    except Exception as e:
+    except Exception as e:  # noqa: BLE001
         logger.error(
             f"llm_controller.py.generate_response: LLM Generation failed: {e!s}"
         )

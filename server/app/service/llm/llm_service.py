@@ -1,5 +1,6 @@
 from app.gateway.llm import llm_gateway
 from app.module.logging_module import logger
+from app.util.exceptions import ServiceError
 
 
 def prompt_llm(user_prompt: str, system_prompt: str, max_tokens: int) -> str:
@@ -15,7 +16,7 @@ def prompt_llm(user_prompt: str, system_prompt: str, max_tokens: int) -> str:
     )
 
     if response is None:
-        raise Exception("LLM provider returned no response. Check logs.")
+        raise ServiceError("LLM provider returned no response. Check logs.")
 
     logger.debug(f"LLM Response: {response[:50]}...")
     return response

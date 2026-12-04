@@ -42,7 +42,7 @@ class Dictionary:
         output_map = {}
         archive = zipfile.ZipFile(input_file, "r")
 
-        result = list()
+        result = []
         for file in archive.namelist():
             if file.startswith("term"):
                 with archive.open(file) as f:

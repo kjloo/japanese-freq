@@ -84,7 +84,7 @@ class OpenRouterProvider(LLMProvider):
                 f"❌ OpenRouter HTTP Error: {e.response.status_code} - {e.response.text}"
             )
             return None
-        except Exception as e:
+        except requests.RequestException as e:
             logger.error(f"❌ OpenRouter Error: {type(e).__name__} - {e}")
             return None
 
@@ -102,7 +102,7 @@ class OpenRouterProvider(LLMProvider):
                 f"{self.base_url}/models", headers=headers, timeout=2
             )
             return response.status_code == 200
-        except Exception:
+        except requests.RequestException:
             return False
 
     def get_provider_name(self) -> str:

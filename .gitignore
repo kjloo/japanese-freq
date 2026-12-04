@@ -143,6 +143,12 @@ dist
 
 data/
 
+# TTS dataset (local only, not committed)
+my_dataset/
+
+# Devin agent config (local only)
+.devin/
+
 # VSCode
 .vscode/
 
@@ -159,3 +165,11 @@ server/input
 server/output
 server/.ignorelist.json
 server/dictionaries
+
+# Client build cache
+client/.vite/
+
+# Plannotator reports/plans
+*.plannotator
+plannotator-report
+client/src/plannotator-report

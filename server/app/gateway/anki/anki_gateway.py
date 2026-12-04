@@ -2,11 +2,12 @@ import requests
 
 from app.module.gateway_module import anki_server_url
 from app.module.logging_module import logger
+from app.util.exceptions import ServiceError
 
 ANKI_VERSION = 6
 
 
-def post(action: str, params: dict = None) -> dict:
+def post(action: str, params: dict | None = None) -> dict:
     """
     Send a request to the Anki server.
     :param action: The action to perform (e.g., "addNote").
@@ -18,7 +19,7 @@ def post(action: str, params: dict = None) -> dict:
     try:
         response = requests.post(anki_server_url, json=payload)
         if response.status_code != 200:
-            raise Exception(
+            raise ServiceError(
                 f"Anki server error: {response.status_code} - {response.text}"
             )
     except requests.RequestException as e:
@@ -27,7 +28,7 @@ def post(action: str, params: dict = None) -> dict:
     return response.json().get("result", {})
 
 
-def _anki_payload(action: str, params: dict = None) -> dict:
+def _anki_payload(action: str, params: dict | None = None) -> dict:
     """
     Create a payload for Anki API requests.
     :param action: The action to perform (e.g., "addNote").

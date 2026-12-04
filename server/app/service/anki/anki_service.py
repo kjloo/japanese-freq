@@ -1,6 +1,7 @@
 from app.gateway.anki import anki_gateway
 from app.gateway.anki.anki_card_request import AnkiCardRequest
 from app.module.logging_module import logger
+from app.util.exceptions import ServiceError
 
 
 def create_card_in_deck(card: AnkiCardRequest) -> dict[str, int]:
@@ -62,13 +63,13 @@ def get_cards_in_deck(deck_id: int, field_name: str) -> list[str]:
     """
     logger.debug(f"Fetching cards for deck: {deck_id}")
     if not isinstance(deck_id, int):
-        raise ValueError("Deck ID must be an integer")
+        raise TypeError("Deck ID must be an integer")
 
     decks = _get_deck_names()
     decks = {v: k for k, v in decks.items()}
 
     logger.debug(f"Decks: {decks}")
-    if deck_id not in decks.keys():
+    if deck_id not in decks:
         raise ValueError(f"Deck {deck_id} not found")
     deck_name = decks[deck_id]
 
@@ -115,7 +116,7 @@ def _create_card(req: AnkiCardRequest) -> dict[str, int]:
         try:
             # This will open the browser in Anki focused on the created note
             anki_gateway.post("guiEditNote", {"note": note_id})
-        except Exception as e:
+        except ServiceError as e:
             logger.warning(f"Could not open card in Anki: {e}")
 
     return response

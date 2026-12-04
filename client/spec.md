@@ -8,7 +8,7 @@ Socket.IO for real-time word-check prompts and progress updates.
 ## Stack
 - **Framework**: React 18.2 + TypeScript (`type: "module"`, strict ESLint)
 - **Build/Dev**: Vite 6 — dev server on `http://localhost:5173`
-- **Routing**: React Router 6 (centralized in `src/App.tsx`, lazy routes +
+- **Routing**: React Router 7 (centralized in `src/App.tsx`, lazy routes +
   `Suspense`)
 - **HTTP**: axios
 - **Realtime**: `socket.io-client` → `http://localhost:8000`
@@ -26,6 +26,7 @@ connections and the `<video>` element's stream URL.
 | `/` | `WelcomeCard` | Landing page |
 | `/mine` | `MineMenu` | Processing hub: pick inputs, run analysis, watch progress |
 | `/chat` | `Chat` | LLM chat (`POST /api/llm/generate`) |
+| `/tts` | `TTS` | Text-to-speech: voice clone + voice design (`/api/generate`, `/api/dataset`, `/api/languages`) |
 | `*` | — | "Page not found" |
 
 ## Components
@@ -38,6 +39,7 @@ connections and the `<video>` element's stream URL.
 | `VideoPlayer` | Streams video + styled subtitles; saves words as Anki cards | `GET /api/video/stream/{src}`, `POST /api/video/subtitles/{src}`, `GET /api/anki/configs/{id}`, `POST /api/anki/decks/{id}/cards` |
 | `AnkiCard` | Anki deck/model browser and config editor | `GET/POST /api/anki/*` |
 | `Chat` | LLM conversation UI | `POST /api/llm/generate` |
+| `TTS` | Speech generation UI (clone via dataset characters, design via prompts; sampling sliders, generated-clip playlist) | `GET /api/languages/`, `GET /api/dataset/characters`, `GET /api/generate/status`, `POST /api/generate/` |
 
 ## Conventions
 - Component directories contain `<Name>.tsx` + matching `<Name>.module.css`.

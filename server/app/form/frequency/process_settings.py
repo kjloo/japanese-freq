@@ -34,7 +34,7 @@ class ProcessSettings:
             raise ValueError("Inputs list is required.")
 
         if not isinstance(self.word_check, bool):
-            raise ValueError("Word check must be a boolean.")
+            raise TypeError("Word check must be a boolean.")
 
         if not isinstance(self.freq_min, int) or self.freq_min < 0:
             raise ValueError("Frequency minimum must be a non-negative integer.")

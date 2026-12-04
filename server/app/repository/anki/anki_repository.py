@@ -14,7 +14,7 @@ class AnkiRepository:
     def get_config(self, config_id: str) -> AnkiSettings | None:
         try:
             return AnkiSettings.objects(id=ObjectId(config_id)).first()
-        except Exception:
+        except Exception:  # noqa: BLE001
             return None
 
     def get_all_configs(self) -> list[AnkiSettings]:

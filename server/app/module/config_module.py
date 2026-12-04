@@ -6,6 +6,7 @@ import yaml
 from app.module.config.anki_config import AnkiConfig
 from app.module.config.llm_config import LLMConfig
 from app.module.config.mongo_config import MongoConfig
+from app.module.config.tts_config import TTSConfig
 from app.module.logging_module import logging
 
 
@@ -61,6 +62,7 @@ class BaseConfig:
     ANKI_FIELD_NAME = "Kanji"
     MONGO_CONFIG = MongoConfig(config)
     LLM_CONFIG = LLMConfig(config)
+    TTS_CONFIG = TTSConfig(config)
 
 
 class LocalConfig(BaseConfig):

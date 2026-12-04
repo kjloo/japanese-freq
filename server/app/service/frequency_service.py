@@ -15,15 +15,13 @@ def process_words(process_settings: ProcessSettings):
     logger.debug(f"Processing Words: {process_settings}")
     progress: Progress = Progress()
 
-    processed: int = 0
-
     pending_process: list[SourceContent] = [
         f
         for f in file_manager.source_content
         if f.get_name() in process_settings.inputs
     ]
 
-    for sc in pending_process:
+    for processed, sc in enumerate(pending_process, start=1):
         logger.debug(f"Processing file: {sc.get_name()}")
         short_dict = _process_input(
             sc,
@@ -34,7 +32,6 @@ def process_words(process_settings: ProcessSettings):
         )
         data = sc.download_media(short_dict)
         io_service.write_to_json(data, sc.get_output_file())
-        processed += 1
         progress.update_progress(processed / len(pending_process))
         socketio.emit("progress", progress.to_json())
 

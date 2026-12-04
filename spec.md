@@ -1,0 +1,37 @@
+# Japanese Freq Project Specification
+
+## Overview
+Japanese Freq is a Japanese word-frequency analyzer: it parses subtitle and
+video sources with MeCab, tracks known/unknown words (MongoDB ignore list +
+Anki sync), restyles subtitles around new words, and offers LLM chat for
+study help. It also includes a text-to-speech tab (Qwen3-TTS via MLX on
+Apple Silicon) supporting voice cloning from a local dataset and voice
+design from prompt descriptions, with MP3 output.
+
+## Architecture
+- **Server** (`server/`): FastAPI + python-socketio on `:8000`.
+  Controllers (`app/controller/`) → forms (`app/form/`) → services
+  (`app/service/<domain>/`) → gateways (`app/gateway/<domain>/`,
+  provider pattern) → config (`app/module/config/`). See
+  `server/spec.md` for the API surface.
+- **Client** (`client/`): React 18 + TypeScript + Vite on `:5173`, CSS
+  Modules, axios, Socket.IO client. Routes in `App.tsx`; mint-green
+  theme. See `client/spec.md`.
+- **Sidecars** (macOS-local, Apple Silicon MLX — not Dockerized):
+  - `mlx_lm.server` on `:8080` — LLM chat provider
+    (`mlx-community/Qwen3.5-9B-MLX-4bit`)
+  - `mlx_audio.server` on `:8081` — TTS provider exposing
+    `POST /v1/audio/speech`; clone model
+    `mlx-community/Qwen3-TTS-12Hz-1.7B-Base-8bit`, design model
+    `mlx-community/Qwen3-TTS-12Hz-1.7B-VoiceDesign-bf16`
+- **Infra**: MongoDB via Docker Compose (`make infra/up` also ensures
+  both sidecars are up and waits for them).
+- **TTS dataset**: `my_dataset/` at repo root (gitignored) — character
+  wavs + `train.jsonl`. Generated MP3s land in `server/output/` and are
+  served at `/api/output/`.
+
+## Contributing
+Run `make setup` (ffmpeg via Homebrew + venv + npm deps), then
+`make dev` for the full stack. All development rules live in
+`AGENTS.md`; the canonical workflow is
+`.agents/skills/feature-workflow/SKILL.md`.
