@@ -91,11 +91,17 @@ def test_subtitle_response_and_media_export_keep_their_shapes(
     monkeypatch.setattr(frequency_service.dictionary, "short_lookup", lambda _: None)
     extract = Mock()
     monkeypatch.setattr(source.video_downloader, "extract", extract)
+    emit = Mock()
+    monkeypatch.setattr(frequency_service.socketio, "emit", emit)
     settings = ProcessSettings([source.get_name()], False, 1, False, 1)
 
     response = client.post(
         f"/api/video/subtitles/{source.get_name()}",
-        json={"inputs": settings.inputs, "freq_min": settings.freq_min},
+        json={
+            "inputs": settings.inputs,
+            "freq_min": settings.freq_min,
+            "word_check": True,
+        },
     )
 
     assert response.status_code == 200
@@ -108,6 +114,7 @@ def test_subtitle_response_and_media_export_keep_their_shapes(
     assert sentence["start_time"] == "00:00:01.000"
     assert sentence["end_time"] == "00:00:02.000"
     extract.assert_not_called()
+    emit.assert_not_called()
 
     frequency_service.process_words(settings, None)
 

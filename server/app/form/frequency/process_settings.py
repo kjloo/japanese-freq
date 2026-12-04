@@ -25,10 +25,6 @@ class ProcessSettings:
             min_word_length=json_data.get("min_word_length", 1),
         )
 
-    def with_word_check(self, word_check: bool):
-        self.word_check = word_check
-        return self
-
     def _validate(self):
         if not self.inputs:
             raise ValueError("Inputs list is required.")
