@@ -33,15 +33,29 @@ describe("configured features", () => {
     ).not.toBeInTheDocument();
   });
 
-  it.each(["/chat", "/tts"])(
-    "does not render a disabled route at %s",
-    async (path) => {
+  it.each([
+    ["/chat", "Chat", "Chat page"],
+    ["/tts", "TTS", "TTS page"],
+  ])(
+    "explains how to enable a disabled route at %s",
+    async (path, label, page) => {
       vi.spyOn(axios, "get").mockResolvedValue({
         data: { chat: false, tts: false },
       });
       window.history.replaceState({}, "", path);
       render(<App />);
-      expect(await screen.findByText("Page not found")).toBeInTheDocument();
+      expect(
+        await screen.findByText(
+          `${label} is not enabled because it has not been configured on the server.`,
+        ),
+      ).toBeInTheDocument();
+      expect(
+        screen.getByRole("link", { name: "Set up an LLM provider" }),
+      ).toHaveAttribute(
+        "href",
+        "https://github.com/kjloo/japanese-tutor#choosing-an-llm-mode",
+      );
+      expect(screen.queryByText(page)).not.toBeInTheDocument();
     },
   );
 
@@ -85,6 +99,16 @@ describe("configured features", () => {
     vi.spyOn(axios, "get").mockRejectedValue(new Error("Unavailable"));
     window.history.replaceState({}, "", "/chat");
     render(<App />);
-    expect(await screen.findByText("Page not found")).toBeInTheDocument();
+    expect(
+      await screen.findByRole("link", { name: "Set up an LLM provider" }),
+    ).toBeInTheDocument();
+    expect(screen.queryByText("Chat page")).not.toBeInTheDocument();
+  });
+
+  it("shows Page not found for unknown routes", () => {
+    vi.spyOn(axios, "get").mockResolvedValue({ data: {} });
+    window.history.replaceState({}, "", "/unknown");
+    render(<App />);
+    expect(screen.getByText("Page not found")).toBeInTheDocument();
   });
 });

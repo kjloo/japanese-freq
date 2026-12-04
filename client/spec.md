@@ -32,6 +32,10 @@ connections and the `<video>` element's stream URL.
 `App` reads `GET /api/system/capabilities` at startup. The
 `optionalFeatures` registry drives both navigation buttons and routes.
 `CapabilityGate` enables a registry entry only when its capability is true.
+Disabled features have no landing-page button. Opening a gated route directly
+explains that the feature is not configured on the server and links to the
+registry entry's setup instructions (the README's **Choosing an LLM mode**
+section for Chat and TTS). Unknown routes still show "Page not found".
 Mine remains available in the default word-frequency-only mode or if the
 capabilities request fails.
 
