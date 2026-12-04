@@ -31,7 +31,14 @@ data/setup: ## Check Git LFS dictionaries and prepare shared input/output
 dev: infra/up ## Run the local web stack with hot reload (Ctrl-C to stop the web processes)
 	@$(MAKE) -j2 server/serve client/run
 
-run: infra/up ## Run the local web stack in the background (logs in .direnv/run)
+run: ## Run the local web stack in the background (logs in .direnv/run)
+	@for pidfile in .direnv/run/server.pid .direnv/run/client.pid; do \
+		if [ -f "$$pidfile" ] && kill -0 "$$(cat "$$pidfile")" 2>/dev/null; then \
+			echo "The local web stack is already running. Run make stop before restarting it." >&2; \
+			exit 1; \
+		fi; \
+	done
+	@$(MAKE) infra/up
 	@mkdir -p .direnv/run
 	@cd server && { nohup $(UVICORN) > ../.direnv/run/server.log 2>&1 < /dev/null & echo $$! > ../.direnv/run/server.pid; }
 	@cd client && { nohup ./node_modules/.bin/vite > ../.direnv/run/client.log 2>&1 < /dev/null & echo $$! > ../.direnv/run/client.pid; }
