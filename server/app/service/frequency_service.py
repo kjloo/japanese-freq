@@ -30,6 +30,8 @@ def process_words(process_settings: ProcessSettings):
             process_settings.requires_definition,
             process_settings.min_word_length,
         )
+        if processed == len(pending_process):
+            socketio.emit("word_check_complete", {})
         data = sc.download_media(short_dict)
         io_service.write_to_json(data, sc.get_output_file())
         progress.update_progress(processed / len(pending_process))
@@ -47,6 +49,7 @@ def process_video(process_settings: ProcessSettings) -> dict:
         process_settings.requires_definition,
         process_settings.min_word_length,
     )
+    socketio.emit("word_check_complete", {})
     return short_dict
 
 
@@ -62,9 +65,7 @@ def _process_input(
     content_dict = _analyze_content(
         content, ignore_list, freq_min, requires_definition, min_word_length
     )
-    short_dict = word_service.ask_user(content_dict) if word_check else content_dict
-    socketio.emit("word_check_complete", {})
-    return short_dict
+    return word_service.ask_user(content_dict) if word_check else content_dict
 
 
 def _analyze_content(

@@ -6,7 +6,7 @@ import { ProcessVideoSettings } from "../../types/ProcessVideoSettings";
 
 interface ProcessSettingsProps {
   onVideo: (video: string, settings: ProcessVideoSettings) => void;
-  onProcess: () => void;
+  onProcess: (settings: ProcessVideoSettings) => void;
   onCancel: () => void;
 }
 
@@ -75,22 +75,14 @@ const ProcessSettings: FunctionComponent<ProcessSettingsProps> = ({
     }
   };
 
-  const handleProcess = async () => {
-    try {
-      onProcess();
-      const response = await axios.post("/api/frequency/process", {
-        inputs: selectedInputs,
-        word_check: wordCheck,
-        freq_min: freqMin,
-        requires_definition: requiresDefinition,
-        min_word_length: minWordLength,
-      });
-      if (response.status !== 200) {
-        throw new Error("Failed to start process");
-      }
-    } catch (error) {
-      console.error("Error starting process:", error);
-    }
+  const handleProcess = () => {
+    onProcess({
+      inputs: selectedInputs,
+      word_check: wordCheck,
+      freq_min: freqMin,
+      requires_definition: requiresDefinition,
+      min_word_length: minWordLength,
+    });
   };
 
   return (

@@ -51,7 +51,7 @@ def ask_user(content: dict) -> dict:
     """
     response_event = Event()  # Event to wait for user response
 
-    def handle_response(response: dict):
+    def handle_response(_sid: str, response: dict):
         """
         Callback to handle user response from the client.
         """
@@ -66,10 +66,11 @@ def ask_user(content: dict) -> dict:
         response_event.set()  # Signal that the response has been received
 
     # Register a temporary SocketIO event listener for 'response'
-    socketio.on_event("word_response", handle_response)
+    socketio.on("word_response", handle_response)
 
     for word in list(content.keys()):
         logger.debug(f"Requesting user input for word: {word}")
+        response_event.clear()  # Reset the event
         socketio.emit(
             "word_check",
             {
@@ -78,7 +79,6 @@ def ask_user(content: dict) -> dict:
                 "definition": content[word]["definition"],
             },
         )
-        response_event.clear()  # Reset the event
         response_event.wait()  # Wait for the user to respond
 
     return content

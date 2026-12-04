@@ -20,7 +20,9 @@ interface WordData {
   definition: WordDefinition;
 }
 
-const WordCheckForm: FunctionComponent = () => {
+const WordCheckForm: FunctionComponent<{ onReady?: () => void }> = ({
+  onReady,
+}) => {
   const [wordData, setWordData] = useState<WordData | null>(null);
   const socketRef = useRef<Socket | null>(null);
 
@@ -32,11 +34,22 @@ const WordCheckForm: FunctionComponent = () => {
       setWordData(data);
     });
 
+    if (onReady) {
+      if (socket.connected) {
+        onReady();
+      } else {
+        socket.once("connect", onReady);
+      }
+    }
+
     return () => {
       socket.off("word_check");
+      if (onReady) {
+        socket.off("connect", onReady);
+      }
       socket.disconnect();
     };
-  }, []);
+  }, [onReady]);
 
   const handleResponse = useCallback(
     (answer: boolean) => {
