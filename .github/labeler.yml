@@ -3,6 +3,7 @@ documentation:
 
 server:
   - "server/**/*"
+  - "requirements.txt"
 
 client:
   - "client/**/*"
