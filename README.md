@@ -1,200 +1,260 @@
 # Japanese Tutor
 
-Analyze Japanese subtitles and text, track known words, and optionally use
-AnkiConnect, LLM chat, or text-to-speech (TTS).
+Mine vocabulary from Japanese text and subtitled media, track words you know,
+and turn words into Anki cards. Chat and text-to-speech (TTS) are optional;
+you do not need a model, API key, or Apple Silicon for the core app.
 
-## Quick start
+## Quickstart
 
-Run `make` (or `make help`) from the repo root to see all commands. Both
-workflows need Git LFS, Make, and a running Docker Engine or Docker Desktop
-with Compose 2.24+.
+**Requirements for both paths:** Git with Git LFS, Make, and a running
+Docker Engine or Docker Desktop with Compose 2.24+. Install Git LFS and run
+`git lfs install` once before cloning. The dictionary downloads are about
+510 MB.
+
+The quickstarts select word-frequency-only mode as added by
+[#49](https://github.com/kjloo/japanese-tutor/pull/49). Until that PR lands
+in your checkout, omit `LLM_PROVIDER=none`; the core app still runs without
+sidecars.
+
+**Fastest setup — Docker** (UI, API, and MongoDB; no host Python or Node):
 
 ```sh
 git clone https://github.com/kjloo/japanese-tutor.git
 cd japanese-tutor
-git lfs install
-git lfs pull                         # pulls the two dictionary archives (~510 MB)
+git lfs pull
+make docker/run LLM_PROVIDER=none
 ```
 
-### Docker (no local Python or Node needed)
+Open **http://localhost:8000**. Stop with `make docker/stop`; it keeps MongoDB
+data.
+
+**Local development on macOS or Linux** (hot-reloading UI and API, MongoDB in
+Docker): also install Python **3.13**, Node.js **24** with npm, FFmpeg, and
+C/C++ build tools. On Ubuntu, install `build-essential` and `ffmpeg` alongside
+the shared requirements and use a version manager for Python and Node if
+needed. On macOS, use Xcode Command Line Tools and install `git-lfs`, `ffmpeg`,
+`python@3.13`, and `node@24` with Homebrew. Put `python3.13` and `node` on your
+PATH; if necessary, pass `PYTHON=/path/to/python3.13` to Make.
 
 ```sh
-make docker/run                      # build and start UI, API, and MongoDB
-# Open http://localhost:8000
-make docker/logs                     # optional: follow service logs
-make docker/stop                     # stop, retaining MongoDB data
+git clone https://github.com/kjloo/japanese-tutor.git
+cd japanese-tutor
+git lfs pull
+make setup
+make dev LLM_PROVIDER=none
 ```
 
-`make docker/build` only builds the bundled UI/API image.
-`make infra/up` runs just MongoDB, for local development. The UI is built into
-the API image, so it does not need a second container. The Python, Node,
-and MongoDB base images support Linux amd64 and arm64; Compose uses the host's
-architecture by default (including arm64 on Apple Silicon Docker Desktop).
-The first start extracts the UniDic archive into `dictionaries/unidic/` and
-can take a little longer.
+Open **http://localhost:5173** (API docs: http://localhost:8000/docs).
+Ctrl-C stops the web processes; `make stop` also stops MongoDB. For a
+detached stack, use `make run` and `make stop`; logs are in `.direnv/run/`.
+The first API start extracts UniDic and can take longer.
 
-`make docker/run` runs the app with your UID and GID so shared files stay
-writable from the local API. If you run Compose directly, first run
-`make data/setup` to create the bind-mount sources as your user, then export
-`APP_USER="$(id -u):$(id -g)"` before starting Compose. With rootless Docker, use
-`APP_USER=0:0 make docker/run` if your engine maps the host user to container
-root. If an older rootful Docker run left root-owned files, restore ownership
-of the affected files before switching between Docker and local development.
+## Run individual pieces
 
-The app and MongoDB ports bind to loopback by default. For a remote machine,
-use a private SSH tunnel or put the app behind an authenticated HTTPS reverse
-proxy that forwards WebSockets; do not expose this development stack directly
-to the internet. To change the published app port, copy `.env.example` to
-`.env` and set `SERVER_PORT` for Docker. To override the development MongoDB
-credentials, set both `MONGO_USER` and `MONGO_PASSWORD` **before** creating the
-database volume; changing these alone will not update users in an existing
-volume.
+From the repo root, after fetching the dictionaries where required:
 
-### Local development (hot reload)
+| What you need | Commands | Result |
+| --- | --- | --- |
+| API without the UI | `make server/setup`, then `make server/run` | API on `127.0.0.1:8000`, with MongoDB started by Compose. No Node needed. |
+| Vite UI only | `make client/setup`, then `make client/run` | UI on `localhost:5173`; API and WebSocket requests proxy to `127.0.0.1:8000`. An API at that address is still needed for app features. |
+| MongoDB only | `make infra/up` | Starts only MongoDB, on `127.0.0.1:27017` by default. No Python, Node, or dictionaries needed. |
+| Container image only | `make docker/build` | Builds the bundled UI/API image without starting services. There is no separate client container. |
 
-Install **Python 3.13**, **Node.js 24** (includes npm), FFmpeg, and C/C++
-build tools for Python packages that build from source. On Ubuntu, for
-example, install `build-essential make git-lfs ffmpeg` with apt and use a
-Python/Node version manager if the system versions are older. On macOS,
-install the Xcode command line tools (`xcode-select --install`) and
-`git-lfs ffmpeg python@3.13 node@24` with Homebrew. Make sure `python3.13`
-and `node` are on your PATH. You can also pass `PYTHON=/path/to/python3.13`
-to `make setup`.
+After #49, select an LLM mode when launching the API by itself or in the
+background, either on the command line (for example,
+`make server/run LLM_PROVIDER=none`) or in `.env` (see
+[Choosing an LLM mode](#choosing-an-llm-mode)).
+
+Use `make help` to discover commands. Stop the Docker app before starting a
+local API on the same port. For the Compose stack, use `make docker/logs` to
+follow logs and `make docker/stop` to stop it.
+
+Compose builds for the host CPU by default. The Python, Node, and MongoDB
+images publish both Linux amd64 and arm64 variants. The local and Compose
+quickstarts were smoke-tested on Linux amd64; macOS and a full arm64 app
+build still need [end-to-end verification](plans/verify-cross-platform-core-stack.md).
+The stack runs without chat, TTS, or Anki; those services are not bundled in
+the app image.
+
+### Configuration and data
+
+- Put overrides in a gitignored root `.env` (see [`.env.example`](.env.example)).
+  Local Make targets load it into the API; Compose passes it to the app
+  container and uses it for Compose settings. Restart the local API or run
+  `make docker/run` again after changing it.
+- Compose binds its app and MongoDB ports to loopback by default. Set
+  `SERVER_PORT` to change the published Docker app port. To change MongoDB
+  credentials, set both `MONGO_USER` and `MONGO_PASSWORD` before creating
+  its data volume; changing those settings doesn't update an existing user.
+  Don't expose this development stack directly to the internet.
+- `input/`, `output/`, `dictionaries/`, and `.ignorelist.json` are shared
+  between local runs and Compose. If you use Compose directly, run
+  `make data/setup` first and export `APP_USER="$(id -u):$(id -g)"` so the
+  bind mounts stay writable. With rootless Docker that maps your user to
+  container root, use `APP_USER=0:0 make docker/run` if permissions require it.
+  If an older Docker run left root-owned files, restore their ownership
+  before switching to local development.
+- For older local checkouts, setup links an empty root `input/` to a
+  populated `server/input/` rather than moving media. If both contain media,
+  consolidate it in the root `input/`, remove the now-empty legacy
+  directory, and rerun `make server/setup`.
+
+## Use the features
+
+### Vocabulary mining and subtitles
+
+1. Make one directory per source under `input/`. For plain Japanese text,
+   use e.g. `input/article/article.txt`. For video, put a media file and its
+   subtitles side by side, e.g. `input/episode/episode.mp4` and
+   `input/episode/episode.srt` (WebVTT is also accepted). A standalone SRT
+   with no matching media in the directory is not discovered.
+2. Restart the API so it discovers the new sources. Open **Mine** (`/mine`),
+   click **Start**, select the inputs, set the frequency and word filters, and
+   click **Process**. Find frequency JSON in `output/<source>/<source>_sub.json`
+   and extracted audio for video occurrences alongside it.
+3. To watch with restyled subtitles, choose a video source and click
+   **Play Video** instead. If extracted audio needs alignment, add a file
+   such as `episode.offset` in that source directory, with a timestamp such
+   as `00:00:02.500`. The default offset is zero.
+
+### Word Check and known words
+
+Enable **Word Check** before processing to review the candidate words. Mark
+words you know to exclude them from the results and add them to the MongoDB
+ignore list. To seed the file fallback, initialize `.ignorelist.json` from
+[`.ignorelist.example`](.ignorelist.example) before starting the API (the API
+prefers a nonempty list in MongoDB). The ignore-list sync and export
+operations are also available in the API docs.
+
+### Anki flashcards
+
+Install AnkiConnect in the Anki desktop app and leave Anki running. In
+**Mine**, open the gear menu, choose a deck and note model, map the fields,
+and save the configuration. In **Start**, select that **Anki Config**, then
+**Play Video** and use **Create Anki Card** for a word.
+
+The API defaults to `http://localhost:8765` locally and
+`http://host.docker.internal:8765` in Compose. Override with
+`ANKI_SERVER_URL` locally or `DOCKER_ANKI_SERVER_URL` for Compose.
+AnkiConnect must listen on an address reachable from the API.
+
+### Choosing an LLM mode
+
+This selector lands with [#49](https://github.com/kjloo/japanese-tutor/pull/49).
+
+Before starting the app, set `LLM_PROVIDER` in the root `.env` or choose
+it on the launch command. A fresh copy of [`.env.example`](.env.example)
+explicitly selects `none`; add the setting to an existing `.env` rather
+than overwriting it.
+
+| Mode | Local command | Setup |
+| --- | --- | --- |
+| Word frequency only | `make dev LLM_PROVIDER=none` | No model server or API key. Mining stays available; the Chat and TTS UI and API are disabled. |
+| MLX | `make dev LLM_PROVIDER=mlx` | On Apple Silicon macOS, run `make sidecar/setup` and `make sidecar/run`. Override with `LLM_SERVER_URL` (default `http://localhost:8080/v1`) or `LLM_MODEL_NAME`. |
+| Ollama | `make dev LLM_PROVIDER=ollama` | Start Ollama and run `ollama pull qwen3:8b`. Set `OLLAMA_MODEL` for a different pulled tag, or `OLLAMA_SERVER_URL` for a different server (default `http://localhost:11434/v1`). |
+| OpenRouter | `make dev LLM_PROVIDER=openrouter` | Put `OPENROUTER_API_KEY` in `.env` and choose a model with `OPENROUTER_MODEL`. Set `OPENROUTER_BASE_URL` only to override `https://openrouter.ai/api/v1`. |
+
+For Compose, substitute `make docker/run LLM_PROVIDER=<mode>`: the app
+and database run in Docker, but the providers do not. For MLX and Ollama,
+`DOCKER_LLM_SERVER_URL` and `DOCKER_OLLAMA_SERVER_URL` default to
+`http://host.docker.internal:8080/v1` and
+`http://host.docker.internal:11434/v1`, respectively. Local providers
+must listen on an address Docker can reach; use a trusted network.
+
+A command-line selection overrides `.env`, and the environment overrides
+YAML `llm.provider`. Restart to change modes. Startup rejects missing or
+invalid configuration but does not wait for model servers. A provider
+outage does not switch modes automatically.
+
+With a provider selected, open **Chat** (`/chat`) and send a message.
+`/api/llm/status` reports provider availability, but does not guarantee
+that the selected model will generate a reply.
+
+#### Start the MLX chat sidecar
+
+On an Apple Silicon Mac with macOS 14 or newer, run:
 
 ```sh
-make setup                           # or make server/setup / make client/setup
-make dev                             # API + Vite locally, MongoDB in Docker
-# Open http://localhost:5173 (API: http://localhost:8000/docs)
-# Ctrl-C stops the web processes; make stop also stops MongoDB.
+make sidecar/setup
+make sidecar/run
 ```
 
-In separate terminals, use `make server/run` for just the API (starts MongoDB)
-and `make client/run` for just Vite (uses an API at `http://127.0.0.1:8000`).
-Use `make run` for the local stack in the background; logs are in
-`.direnv/run/` and `make stop` shuts it down. Stop the Docker app before
-starting the local API if both use port 8000.
+Keep the sidecar running and allow time for the initial model download.
 
-Add media under `input/<name>/` (for example, `episode.mp4` and `episode.srt`,
-or a text file), then restart the API to discover new inputs. An optional
-`.offset` file supplies the starting timestamp for audio extraction (for
-example, `00:00:02.500`); without it, extraction starts at zero. Generated files
-go in `output/` in a fresh checkout. Local setup links the repo-root data
-paths from `server/`. If an older checkout has files in `server/input/` and
-an empty repo-root `input/`, setup links `input/` to `server/input/` without
-moving files, so relative media links still work locally. If both contain
-files, review and combine them in `input/` yourself, remove the empty
-`server/input/` directory, and rerun setup. Other legacy paths are left alone.
-To seed the ignore list from the example, copy `.ignorelist.example` to
-`.ignorelist.json` before starting the server.
+#### Set up a hosted OpenRouter account
 
-### Direnv and pre-commit (optional)
+Create an [OpenRouter API key](https://openrouter.ai/keys) and pick a model ID
+from [its catalog](https://openrouter.ai/models). Set these in the root
+`.env` (replace both placeholders; never commit the key):
 
-Install `direnv` and `pre-commit` using your package manager. Add
-`eval "$(direnv hook bash)"` to `~/.bashrc` (or use `zsh` and `~/.zshrc`).
-Run `direnv allow` in the repo to load optional `.env` settings and activate the
-virtual environment made by `make server/setup`. Entering the directory does
-not install packages or modify editor settings. Rerun `make server/setup`
-when Python requirements change.
+```dotenv
+OPENROUTER_API_KEY=<your-key>
+OPENROUTER_MODEL=<provider/model>
+```
+
+Select `openrouter` as above. No MLX chat sidecar is needed. Chat requests
+are sent to OpenRouter and may incur charges. Choose an available model
+rather than relying on the repository's default model ID.
+
+### Text-to-speech (TTS)
+
+TTS uses the MLX audio sidecar regardless of the chat provider, except in
+`none` mode, which disables both TTS and Chat. On Apple Silicon macOS, run
+`make sidecar/setup` once, then keep
+`make tts-sidecar/run` running on port `8081`. The Qwen3-TTS models can
+download on first use. Open **TTS** (`/tts`) and choose a mode:
+
+- **Generate Voice:** Choose a language, describe the voice you want, and
+  enter the text. Click **Generate MP3**. No dataset is needed.
+- **Voice Clone:** Create `my_dataset/train.jsonl` in the repo root and put
+  your reference WAVs under `my_dataset/`. Add one JSON object per line,
+  with a speaker `name`, clip `label`, relative `audio` path, and exact
+  `text` transcript. For example, put `reference.wav` under
+  `my_dataset/speaker/` with this entry:
+
+  ```json
+  {"name":"Example speaker","label":"greeting","audio":"speaker/reference.wav","text":"こんにちは。"}
+  ```
+
+  Use recordings you have permission to clone. Select the speaker, reference,
+  and language, enter new text, then click **Clone Voice**. The dataset
+  directory is gitignored and is not supplied by the repo.
+
+Play the result in the TTS tab or find the MP3 in `output/`. If the API
+runs in Docker, it reads the mounted dataset but the sidecar must be able to
+open the WAV at the **host** path. If the sidecar has its own copy of the
+dataset, mirror the relative WAV paths and set `DOCKER_TTS_REFERENCE_ROOT`
+to its absolute dataset directory (use `TTS_REFERENCE_ROOT` with a local API).
+
+For a remote TTS sidecar, set `TTS_SERVER_URL` for the local API or
+`DOCKER_TTS_SERVER_URL` for Compose (default:
+`http://host.docker.internal:8081/v1`). The MLX Make targets bind to
+loopback by default; if the API cannot reach the sidecar, set `MLX_HOST`
+to a reachable interface on a trusted network. See
+[Choosing an LLM mode](#choosing-an-llm-mode) for chat provider URLs.
+
+## Development checks
 
 ```sh
-make hooks/install                   # once after make setup
-make quality                         # run hooks against all tracked files
-make server/test                     # all server tests; integration needs Docker
-make server/test/unit                # or functional / integration (server/tests/README.md)
+make server/test
 make client/test
 ```
 
-The hooks use the installed versions of Ruff, Black, ESLint, and Prettier and
-only process matching staged files at commit time. Re-stage any auto-fixes.
+The full server suite uses Docker for integration tests; see
+[server/tests/README.md](server/tests/README.md) for smaller suites.
+Optionally, install `pre-commit` and run `make hooks/install`. Hooks run
+Ruff, Black, ESLint, and Prettier on matching staged files; re-stage any
+auto-fixes. `make quality` runs those hooks against all tracked files.
+If you use direnv, `direnv allow` lets it load `.env` and activate the
+Make-managed venv without installing anything on directory entry.
 
-### Optional chat, TTS, and Anki
+See the [project specification](spec.md) for the architecture and
+[AGENTS.md](AGENTS.md) for contributing conventions.
 
-The web stack does not wait for model downloads or sidecars. On Apple Silicon
-with macOS 14 or newer, run the MLX sidecars in separate terminals if you need
-local inference:
+## Planned work
 
-```sh
-make sidecar/setup                   # independent environment for MLX
-make sidecar/run                     # LLM chat, port 8080
-make tts-sidecar/run                 # speech, port 8081
-```
+Plans for the Product Engineer (not changes to today's behavior):
 
-For a remote provider, set `LLM_SERVER_URL` / `TTS_SERVER_URL` in `.env` for
-local development, or `DOCKER_LLM_SERVER_URL` / `DOCKER_TTS_SERVER_URL` for
-Compose. Docker defaults to `host.docker.internal` instead of the container's
-loopback; the sidecar must listen on an address Docker can reach. The MLX
-targets bind to loopback by default; only change `MLX_HOST` on a trusted
-network. For hosted chat, set `LLM_PROVIDER=openrouter` and
-`OPENROUTER_API_KEY` in `.env`. For TTS voice cloning, put `train.jsonl`
-and its reference WAVs under `my_dataset/`. Compose sends the sidecar the
-host path to each WAV, not the path inside the container. If the sidecar
-uses a different dataset location, mirror the same relative WAV paths
-there and set `DOCKER_TTS_REFERENCE_ROOT` to its absolute dataset path.
-
-Anki is optional; install AnkiConnect in a running Anki instance for deck
-integration. The default host is localhost when running locally and
-`host.docker.internal` in Compose. Use `ANKI_SERVER_URL` or
-`DOCKER_ANKI_SERVER_URL` to override it.
-
-## Server Architecture
-
-The server is a **FastAPI-based Python application** with the following structure:
-
-- **Entry Point**: `server/app/main.py` initializes the FastAPI app and registers routers
-- **Routers** (in `server/app/controller/`):
-  - `admin_routes` - Administrative endpoints
-  - `anki_routes` - Anki deck integration  
-  - `debug_routes` - Debugging endpoints
-  - `frequency_routes` - Word frequency analysis
-  - `io_routes` - Real-time communication (SocketIO)
-  - `llm_routes` - LLM chat integration
-  - `word_routes` - Word lookup/management
-  - `video_routes` - Video processing endpoints
-
-- **Form Processing** (`server/app/form/`):
-  - `base_form.py` - Abstract base class for form validation
-  - `anki/` - Anki card and settings forms
-  - `frequency/` - Frequency analysis forms
-  - `llm/` - LLM chat forms
-
-- **Services** (`server/app/service/`): Business logic layer
-- **Repositories** (`server/app/repository/`): Data access layer
-- **Mappers** (`server/app/mapper/`): Data transformation
-- **Models** (`server/app/model/`): Data models
-- **Utilities** (`server/app/util/`): Helper functions
-
-- **Key Features**:
-  - **SocketIO** for real-time updates
-  - **MongoDB** for data persistence
-  - **Custom JSON encoder** for specialized serialization
-  - **MeCab integration** for Japanese text analysis
-
----
-
-## Client Architecture
-
-The client is a **React/TypeScript application** built with:
-
-- **Framework**: React with TypeScript
-- **Build Tool**: Vite for fast development and production builds
-- **Package Management**: npm with `package-lock.json`
-- **Linting**: ESLint with React plugins
-- **Formatting**: Prettier
-
-- **Key Directories**:
-  - `client/src/` - Source code
-  - `client/public/` - Static assets
-  - `client/node_modules/` - Dependencies (auto-generated)
-
-- **Configuration Files**:
-  - `vite.config.ts` - Vite configuration
-  - `tsconfig*.json` - TypeScript configurations
-  - `eslint.config.js` - ESLint rules
-
----
-
-## Integration Points
-
-- **Shared Data**: Dictionaries in `dictionaries/`, media in `input/` and `output/`
-- **API Communication**: Client ↔ Server via REST API and SocketIO
-- **Build System**: Unified `Makefile` orchestrates both stacks
+- [Verify live OpenRouter inference locally and in Compose](plans/verify-openrouter-setup.md).
+- [Verify the cross-platform core stack and live Ollama inference](plans/verify-cross-platform-core-stack.md).
+- Related TTS work: [reduce clipping on short Japanese sentences](plans/fix-last-mora-clipping.md).
