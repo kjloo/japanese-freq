@@ -17,7 +17,7 @@ via the mlx-audio TTS sidecar.
 `http://localhost:8000`
 
 ## Conventions
-- REST routes are prefixed with `/api`.
+- REST routes follow `/api/<domain>/<resource>` with standard HTTP verbs.
 - All responses are JSON; errors use `{"error": "<message>"}`.
 - Route tags group endpoints in the OpenAPI docs at `/docs`.
 - Controllers live in `app/controller/` and are registered via
@@ -62,7 +62,7 @@ descending frequency and exported to JSON keyed by word, with
 - **Word Check**: When enabled, the body must also include `word_check_sid`, the connected Socket.IO session ID that receives prompts and answers them.
 - **Response**: `{"status": "started"}`
 
-### GET /api/word/ignore-list/export → POST
+### POST /api/word/ignore-list/export
 Exports the ignore list to `.ignorelist.json`.
 
 - **Response**: `{"ignore_list": string[]}`
@@ -128,8 +128,8 @@ Word check is always disabled for this endpoint.
 
 ### GET /api/system/capabilities
 Returns `{"chat": bool, "tts": bool}` for the configured mode without probing
-model servers. In the default `none` mode, both are false and the LLM,
-speech, dataset, language, and generated audio routes below are not registered.
+model servers. In the default `none` mode, both are false and the LLM and
+speech routes (including generated audio) below are not registered.
 
 ### POST /api/llm/generate
 Generates text from the configured LLM provider (MLX sidecar, Ollama, or OpenRouter).
@@ -140,7 +140,7 @@ Generates text from the configured LLM provider (MLX sidecar, Ollama, or OpenRou
 ### GET /api/llm/status
 - **Response**: `{"provider": string, "available": bool, "config": {"temperature": float, "max_tokens": int, "timeout": int}}`
 
-### POST /api/generate/
+### POST /api/speech/generate
 Generates speech via the `mlx_audio.server` sidecar (`TTS_SERVER_URL`,
 default `http://localhost:8081/v1`, endpoint `POST /v1/audio/speech`).
 Saves the MP3 under `server/output/` and returns a playable URL.
@@ -153,27 +153,27 @@ Saves the MP3 under `server/output/` and returns a playable URL.
   - optional `filename`, `instruct` (clone style hint), and sampling
     params `temperature`, `top_k`, `top_p`, `repetition_penalty`,
     `max_tokens`
-- **Response**: `{"filepath": "/api/output/<file>.mp3", "filename": string, "mode": string}`
+- **Response**: `{"filepath": "/api/speech/output/<file>.mp3", "filename": string, "mode": string}`
 - **Status**: `400` on validation failure, `500` on provider failure
 
 When `TTS_REFERENCE_ROOT` is set, clone requests use reference paths
 relative to the dataset, rooted at that directory on the sidecar host.
 
-### GET /api/generate/status
+### GET /api/speech/status
 - **Response**: `{"provider": string, "available": bool, "model": string}` —
   health-checks the TTS sidecar.
 
-### GET /api/dataset/characters
+### GET /api/speech/characters
 All TTS clone characters and their available reference clips from
 `my_dataset/`.
 
 - **Response**: `{"characters": [{"name": string, "refs": string[]}]}`
 
-### GET /api/languages/
+### GET /api/speech/languages
 - **Response**: `{"languages": string[]}` — languages supported by the
   TTS models.
 
-### GET /api/output/{filename}
+### GET /api/speech/output/{filename}
 Static mount serving generated MP3s from `server/output/`.
 
 ### GET /api/debug/serde

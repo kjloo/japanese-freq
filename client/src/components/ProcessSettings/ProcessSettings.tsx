@@ -1,5 +1,6 @@
 import { useState, useEffect, FunctionComponent } from "react";
-import axios from "axios";
+import { fetchAnkiConfigs } from "../../api/anki";
+import { fetchInputs } from "../../api/io";
 import commonStyles from "../CommonConfigs.module.css";
 import type { AnkiConfig } from "../../types/AnkiTypes"; // Assuming you have a type definition for AnkiConfig
 import { ProcessVideoSettings } from "../../types/ProcessVideoSettings";
@@ -25,29 +26,27 @@ const ProcessSettings: FunctionComponent<ProcessSettingsProps> = ({
   const [minWordLength, setMinWordLength] = useState<number>(1);
 
   useEffect(() => {
-    // Fetch inputs from the API
-    const fetchInputs = async () => {
+    const loadInputs = async () => {
       try {
-        const response = await axios.get("/api/io/inputs");
-        setInputs(response.data.inputs);
+        setInputs(await fetchInputs());
       } catch (error) {
         console.error("Error fetching inputs:", error);
       }
     };
-    const fetchConfigs = async () => {
+    const loadConfigs = async () => {
       try {
-        const response = await axios.get("/api/anki/configs");
-        setConfigs(response.data.configs);
+        const fetchedConfigs = await fetchAnkiConfigs();
+        setConfigs(fetchedConfigs);
         setSelectedConfig(
-          response.data.configs.length > 0 ? response.data.configs[0]._id : "",
+          fetchedConfigs.length > 0 ? fetchedConfigs[0]._id : "",
         );
       } catch (error) {
         console.error("Error fetching configs:", error);
       }
     };
 
-    fetchInputs();
-    fetchConfigs();
+    void loadInputs();
+    void loadConfigs();
   }, []);
 
   const handleCheckboxChange = (input: string) => {

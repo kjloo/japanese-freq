@@ -36,7 +36,7 @@ def test_generate_speech_clone_calls_gateway(mock_gateway, tmp_path):
         )
 
     assert result == {
-        "filepath": "/api/output/Fiora_hello_01.mp3",
+        "filepath": "/api/speech/output/Fiora_hello_01.mp3",
         "filename": "Fiora_hello_01.mp3",
         "mode": "clone",
     }

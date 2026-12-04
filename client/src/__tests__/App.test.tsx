@@ -1,7 +1,7 @@
 import { render, screen, waitFor } from "@testing-library/react";
-import axios from "axios";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import App from "../App";
+import { httpClient } from "../api/client";
 
 vi.mock("../components/Chat/Chat", () => ({
   default: () => <div>Chat page</div>,
@@ -17,12 +17,15 @@ describe("configured features", () => {
   });
 
   it("keeps Mine and hides Chat and TTS in word-frequency mode", async () => {
-    const response = vi.spyOn(axios, "get").mockResolvedValue({
+    const response = vi.spyOn(httpClient, "get").mockResolvedValue({
       data: { chat: false, tts: false },
     });
     render(<App />);
     await waitFor(() =>
-      expect(response).toHaveBeenCalledWith("/api/system/capabilities"),
+      expect(response).toHaveBeenCalledWith(
+        "/api/system/capabilities",
+        undefined,
+      ),
     );
     expect(screen.getByRole("button", { name: "Mine" })).toBeInTheDocument();
     expect(
@@ -39,7 +42,7 @@ describe("configured features", () => {
   ])(
     "explains how to enable a disabled route at %s",
     async (path, label, page) => {
-      vi.spyOn(axios, "get").mockResolvedValue({
+      vi.spyOn(httpClient, "get").mockResolvedValue({
         data: { chat: false, tts: false },
       });
       window.history.replaceState({}, "", path);
@@ -60,7 +63,7 @@ describe("configured features", () => {
   );
 
   it("shows Chat and TTS for a configured provider", async () => {
-    vi.spyOn(axios, "get").mockResolvedValue({
+    vi.spyOn(httpClient, "get").mockResolvedValue({
       data: { chat: true, tts: true },
     });
     render(<App />);
@@ -74,7 +77,7 @@ describe("configured features", () => {
     ["/chat", "Chat page"],
     ["/tts", "TTS page"],
   ])("renders the enabled route at %s", async (path, page) => {
-    vi.spyOn(axios, "get").mockResolvedValue({
+    vi.spyOn(httpClient, "get").mockResolvedValue({
       data: { chat: true, tts: true },
     });
     window.history.replaceState({}, "", path);
@@ -83,7 +86,7 @@ describe("configured features", () => {
   });
 
   it("only shows features whose own capability is true", async () => {
-    vi.spyOn(axios, "get").mockResolvedValue({
+    vi.spyOn(httpClient, "get").mockResolvedValue({
       data: { chat: true },
     });
     render(<App />);
@@ -96,7 +99,7 @@ describe("configured features", () => {
   });
 
   it("does not render a feature if its capability could not be fetched", async () => {
-    vi.spyOn(axios, "get").mockRejectedValue(new Error("Unavailable"));
+    vi.spyOn(httpClient, "get").mockRejectedValue(new Error("Unavailable"));
     window.history.replaceState({}, "", "/chat");
     render(<App />);
     expect(
@@ -106,7 +109,7 @@ describe("configured features", () => {
   });
 
   it("shows Page not found for unknown routes", () => {
-    vi.spyOn(axios, "get").mockResolvedValue({ data: {} });
+    vi.spyOn(httpClient, "get").mockResolvedValue({ data: {} });
     window.history.replaceState({}, "", "/unknown");
     render(<App />);
     expect(screen.getByText("Page not found")).toBeInTheDocument();

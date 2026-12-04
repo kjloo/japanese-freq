@@ -37,7 +37,7 @@ settings in YAML are rejected at startup with their replacement nested paths.
   The browser uses the app origin for API and Socket.IO connections.
 - **TTS dataset**: `my_dataset/` at repo root (gitignored) — character
   wavs + `train.jsonl`. Generated MP3s land in `output/` and are
-  served at `/api/output/`.
+  served at `/api/speech/output/`.
 
 ## Contributing
 Install the prerequisites in the README, run `make setup`, then

@@ -7,9 +7,13 @@ import {
 } from "react";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { faDice } from "@fortawesome/free-solid-svg-icons";
-import { fetchLanguages } from "../../api/language";
-import { fetchCharacters, TTSCharacter } from "../../api/dataset";
-import { generateSpeech, GenerateSpeechPayload } from "../../api/generate";
+import {
+  fetchCharacters,
+  fetchLanguages,
+  generateSpeech,
+  GenerateSpeechPayload,
+  TTSCharacter,
+} from "../../api/speech";
 import styles from "./TTS.module.css";
 
 type Mode = "clone" | "generate";

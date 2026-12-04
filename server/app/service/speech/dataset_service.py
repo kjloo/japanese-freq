@@ -11,7 +11,7 @@ class DatasetService:
 
     Parsed entries are cached in-process and invalidated whenever the
     underlying ``train.jsonl`` file changes (detected via mtime). This keeps
-    the ``/api/dataset/characters`` endpoint O(1) per request instead of
+    the ``/api/speech/characters`` endpoint O(1) per request instead of
     re-reading the whole JSONL once per speaker, and avoids writing to the log
     file on every request (which would otherwise trip uvicorn's reloader).
     """

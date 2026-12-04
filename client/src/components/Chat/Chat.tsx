@@ -1,5 +1,5 @@
 import { useState, FunctionComponent, useRef, useEffect } from "react";
-import axios from "axios";
+import { generateLlmResponse } from "../../api/llm";
 import styles from "./Chat.module.css"; // Ensure you import as 'styles' for CSS modules
 
 interface ChatMessage {
@@ -36,7 +36,7 @@ const Chat: FunctionComponent = () => {
     setIsLoading(true);
 
     try {
-      const response = await axios.post("/api/llm/generate", {
+      const content = await generateLlmResponse({
         prompt: input,
         system_prompt: "You are a helpful assistant.",
         max_tokens: 1000,
@@ -45,20 +45,13 @@ const Chat: FunctionComponent = () => {
       const assistantMessage: ChatMessage = {
         id: (Date.now() + 1).toString(),
         role: "assistant",
-        content: response.data.response || "No response received",
+        content,
       };
 
       setMessages((prev) => [...prev, assistantMessage]);
     } catch (error: unknown) {
-      let message = "An unexpected error occurred";
-
-      if (axios.isAxiosError(error)) {
-        // Now TypeScript knows 'error' is an AxiosError
-        message = error.response?.data?.error || error.message;
-      } else if (error instanceof Error) {
-        // Handles standard JavaScript errors
-        message = error.message;
-      }
+      const message =
+        error instanceof Error ? error.message : "An unexpected error occurred";
 
       const errorMessage: ChatMessage = {
         id: (Date.now() + 2).toString(),

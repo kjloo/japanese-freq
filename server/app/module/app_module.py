@@ -180,12 +180,10 @@ def register_all_blueprints(app: FastAPI):
     ]
 
     if model_features_enabled:
-        from app.controller.dataset_controller import dataset_routes
-        from app.controller.generate_controller import generate_routes
-        from app.controller.language_controller import language_routes
         from app.controller.llm_controller import llm_routes
+        from app.controller.speech_controller import speech_routes
 
-        routers.extend([dataset_routes, generate_routes, language_routes, llm_routes])
+        routers.extend([llm_routes, speech_routes])
 
     # Register all routers
     for router in routers:
@@ -194,7 +192,9 @@ def register_all_blueprints(app: FastAPI):
     if model_features_enabled:
         # Serve generated MP3s so the client can play and download them.
         OUTPUT_DIR.mkdir(parents=True, exist_ok=True)
-        app.mount("/api/output", StaticFiles(directory=OUTPUT_DIR), name="output")
+        app.mount(
+            "/api/speech/output", StaticFiles(directory=OUTPUT_DIR), name="output"
+        )
 
     # Serve the built client (available in the Docker image)
     if (STATIC_DIR / "assets").is_dir():
