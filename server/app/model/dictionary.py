@@ -20,14 +20,14 @@ def _get_katsu():
 
 class ShortDef:
     def __init__(self, definition: str, kanji: str, hiragana: str, romaji: str):
-        self.defintion = definition
+        self.definition = definition
         self.kanji = kanji
         self.hiragana = hiragana
         self.romaji = romaji
 
     def to_dict(self):
         return {
-            "definition": self.defintion,
+            "definition": self.definition,
             "kanji": self.kanji,
             "hiragana": self.hiragana,
             "romaji": self.romaji,
@@ -67,7 +67,7 @@ class Dictionary:
     def lookup(self, word: str) -> list:
         return self.dictionary.get(word, [])
 
-    def short_lookup(self, word: str) -> ShortDef:
+    def short_lookup(self, word: str) -> ShortDef | None:
         definitions = self.dictionary.get(word, [])
         if len(definitions) == 0:
             return None

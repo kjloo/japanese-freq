@@ -1,11 +1,13 @@
 import os
 import re
-from collections import defaultdict, namedtuple
+from collections import namedtuple
+from collections.abc import Iterable
 
 import ffmpeg
 
 from app.model.content.source_content import SourceContent
 from app.model.frequency.freq_enum import FileType
+from app.model.frequency.word_freq import WordEntry
 from app.model.japanese_content import JapaneseContent, Timestamp
 from app.module.logging_module import logger
 
@@ -67,18 +69,14 @@ class VideoContent(SourceContent):
 
         return content
 
-    def download_media(self, content_dict: dict) -> dict:
-        rc = defaultdict(lambda: {"frequency": 0, "definition": None, "sentences": []})
-
-        for word in content_dict:
-            for jc in content_dict[word]["content"]:
-                self._extract(jc.timestamp.start_time, jc.timestamp.end_time, jc.audio)
-
-            rc[word]["frequency"] = content_dict[word]["frequency"]
-            rc[word]["definition"] = content_dict[word]["definition"]
-            rc[word]["sentences"] = [jc for jc in content_dict[word]["content"]]
-
-        return rc
+    def download_media(self, entries: Iterable[WordEntry]) -> None:
+        for entry in entries:
+            for occurrence in entry.content:
+                self._extract(
+                    occurrence.timestamp.start_time,
+                    occurrence.timestamp.end_time,
+                    occurrence.audio,
+                )
 
     def get_subtitles(self) -> str:
         return os.path.join(self.input_dir, self.video_data.subtitles)

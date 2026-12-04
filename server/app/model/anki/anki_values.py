@@ -1,63 +1,53 @@
-from inspect import signature
+from dataclasses import dataclass, fields
+
+from app.model.frequency.word_freq import WordEntry
+from app.model.japanese_content import JapaneseContent
 
 
+@dataclass(kw_only=True)
 class AnkiValues:
     """
     Class to hold Anki values for card creation.
     """
 
-    audio: str
-    conjugation: str
-    definition: str
-    hiragana: str
-    kanji: str
-    part_of_speech: str
-    pitch_accent: str
-    romaji: str
-    sentence: str
-    sentence_audio: str
-    translation: str
+    audio: str | None = None
+    conjugation: str | None = None
+    definition: str | None = None
+    hiragana: str | None = None
+    kanji: str | None = None
+    part_of_speech: str | None = None
+    pitch_accent: str | None = None
+    romaji: str | None = None
+    sentence: str | None = None
+    sentence_audio: str | None = None
+    translation: str | None = None
 
-    def __init__(
-        self,
-        audio: str,
-        conjugation: str,
-        definition: str,
-        hiragana: str,
-        kanji: str,
-        part_of_speech: str,
-        pitch_accent: str,
-        romaji: str,
-        sentence: str,
-        sentence_audio: str,
-        translation: str,
-    ):
-        self.audio = audio
-        self.conjugation = conjugation
-        self.definition = definition
-        self.hiragana = hiragana
-        self.kanji = kanji
-        self.part_of_speech = part_of_speech
-        self.pitch_accent = pitch_accent
-        self.romaji = romaji
-        self.sentence = sentence
-        self.sentence_audio = sentence_audio
-        self.translation = translation
+    @classmethod
+    def from_word_entry(
+        cls, entry: WordEntry, example: JapaneseContent | None = None
+    ) -> "AnkiValues":
+        definition = entry.definition
+        return cls(
+            kanji=definition.kanji if definition else entry.word,
+            definition=definition.definition if definition else None,
+            hiragana=definition.hiragana if definition else None,
+            romaji=definition.romaji if definition else None,
+            sentence=example.sentence if example else None,
+        )
 
     def to_dict(self) -> dict[str, str]:
         """
         Convert the Anki values to a dictionary using the class attributes.
         """
-        return {attr: getattr(self, attr) for attr in self.attributes()}
+        return {
+            attr: value
+            for attr in self.attributes()
+            if (value := getattr(self, attr)) is not None
+        }
 
     @staticmethod
     def attributes() -> list[str]:
         """
-        Return the list of attribute names based on the __init__ signature.
+        Return the list of available fields in display order.
         """
-        # Exclude 'self' from parameters
-        return [
-            param
-            for param in signature(AnkiValues.__init__).parameters
-            if param != "self"
-        ]
+        return [field.name for field in fields(AnkiValues)]

@@ -1,6 +1,7 @@
 import json
 from threading import Event
 
+from app.model.frequency.word_freq import WordEntry
 from app.module.dictionary_module import ignore_list, ignore_list_file
 from app.module.logging_module import logger
 from app.module.socket_module import socketio
@@ -44,10 +45,10 @@ def export_to_file() -> list[str]:
     return list(ignore_list)
 
 
-def ask_user(content: dict) -> dict:
+def ask_user(entries: dict[str, WordEntry]) -> dict[str, WordEntry]:
     """
     Asks user if they already know the word and waits for their response.
-    Removes words with a True response from the data dictionary and adds them to the ignore list file.
+    Removes words with a True response from the entries and adds them to the ignore list.
     """
     response_event = Event()  # Event to wait for user response
 
@@ -59,8 +60,7 @@ def ask_user(content: dict) -> dict:
         answer = response.get("answer")
 
         if answer:  # If the user knows the word (True)
-            # Remove the word from the data dictionary
-            content.pop(word, None)
+            entries.pop(word, None)
             _update_ignore_list([word])
 
         response_event.set()  # Signal that the response has been received
@@ -68,20 +68,13 @@ def ask_user(content: dict) -> dict:
     # Register a temporary SocketIO event listener for 'response'
     socketio.on_event("word_response", handle_response)
 
-    for word in list(content.keys()):
+    for word in list(entries):
         logger.debug(f"Requesting user input for word: {word}")
-        socketio.emit(
-            "word_check",
-            {
-                "word": word,
-                "frequency": content[word]["frequency"],
-                "definition": content[word]["definition"],
-            },
-        )
+        socketio.emit("word_check", entries[word].to_word_check_dict())
         response_event.clear()  # Reset the event
         response_event.wait()  # Wait for the user to respond
 
-    return content
+    return entries
 
 
 def _update_ignore_list(word_list: list[str]) -> None:

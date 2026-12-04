@@ -1,10 +1,12 @@
 import os
 import re
+from typing import TypedDict
 
 from starlette.responses import Response, StreamingResponse
 
 from app.form.frequency.process_settings import ProcessSettings
 from app.model.content.video_content import VideoContent
+from app.model.frequency.word_freq import WordEntry
 from app.module.file_module import file_manager
 from app.service import frequency_service, subtitle_service
 
@@ -75,7 +77,14 @@ def generate(source: str, range_header: str | None) -> Response:
     )
 
 
-def generate_subtitles(source: str, process_settings: ProcessSettings) -> dict[str]:
+class SubtitleResponse(TypedDict):
+    content: dict[str, WordEntry]
+    subtitles: list[str]
+
+
+def generate_subtitles(
+    source: str, process_settings: ProcessSettings
+) -> SubtitleResponse:
     """
     Serve subtitles for a video file along with the list of ignored words.
     """
@@ -94,12 +103,7 @@ def generate_subtitles(source: str, process_settings: ProcessSettings) -> dict[s
 
     styled_content = subtitle_service.style_subtitles(subtitle_content)
 
-    content_dict = frequency_service.process_video(process_settings)
-
-    # Construct the JSON response
-    response_payload = {
-        "content": content_dict,
+    return {
+        "content": frequency_service.process_video(process_settings),
         "subtitles": styled_content,
     }
-
-    return response_payload
