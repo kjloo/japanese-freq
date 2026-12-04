@@ -22,6 +22,8 @@ text-to-speech, built with:
   - `server/app/service/` - Business logic services (incl. `service/speech/`)
   - `server/app/gateway/` - External integrations (incl. `gateway/speech/`
     → mlx-audio sidecar)
+  - Server logging uses `app.module.logging_module.logger` at the
+    appropriate level, never raw `print()`.
 
 - **Client Stack**:
   - React components in `client/src`

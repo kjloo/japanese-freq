@@ -25,6 +25,9 @@ Server code generator for FastAPI architecture following project patterns. Autom
 - Register routers in app_module.py via `app.include_router`
 - Include mocks in tests
 - When changing Python files, validate with `make server/test`
+- Never use raw `print()`. Use `logger` from `app.module.logging_module`:
+  debug for diagnostics, info for significant normal events, warning for
+  unexpected recoverable conditions, and error for failed operations.
 
 ### Server Package Layout
 - `main.py` – FastAPI app bootstrap, router registration, and the Socket.IO ASGI wrapper.

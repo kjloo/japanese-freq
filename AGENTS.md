@@ -61,6 +61,13 @@ make client/format  # prettier --write
 make format         # both formatters
 ```
 
+## Server Logging
+
+Do not use raw `print()` statements. Import `logger` from
+`app.module.logging_module` and use the appropriate level: `debug` for
+diagnostics, `info` for significant normal events, `warning` for unexpected
+but recoverable conditions, and `error` for failed operations.
+
 ## Documentation Conventions
 - **Specs describe current behavior only.** `spec.md` (root) covers the
   project, `server/spec.md` covers the API, `client/spec.md` covers the
