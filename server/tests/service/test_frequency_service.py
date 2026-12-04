@@ -1,12 +1,17 @@
 import json
+import logging
 from unittest.mock import Mock, call
+
+import ffmpeg
 
 from app.form.frequency.process_settings import ProcessSettings
 from app.model.content.text_content import TextContent
 from app.model.content.video_content import VideoContent
+from app.model.content.video_downloader import VideoDownloader
 from app.model.frequency.word_entry import WordEntry
 from app.model.japanese_content import JapaneseContent
 from app.model.short_def import ShortDef
+from app.module.logging_module import logger
 from app.service import frequency_service, word_service
 
 
@@ -115,6 +120,33 @@ def test_subtitle_response_and_media_export_keep_their_shapes(
             "definition": False,
             "sentences": [sentence],
         }
+
+
+def test_video_downloader_logs_extraction_and_failure(tmp_path, caplog, monkeypatch):
+    offset = tmp_path / "source.offset"
+    offset.write_text("00:00:00.000", encoding="utf-8")
+    stream = Mock()
+    monkeypatch.setattr(ffmpeg, "input", Mock(return_value=Mock(audio=stream)))
+    downloader = VideoDownloader(str(tmp_path / "source.mp4"), str(offset))
+    output = str(tmp_path / "clip")
+
+    with caplog.at_level(logging.DEBUG, logger=logger.name):
+        assert downloader.extract("1", "2", output) == f"{output}.mp3"
+        stream.filter.side_effect = ffmpeg.Error("ffmpeg", b"", b"invalid input")
+        assert downloader.extract("1", "2", output) is None
+
+    assert any(
+        level == logging.DEBUG and "Start: 1 End: 2" in message
+        for _, level, message in caplog.record_tuples
+    )
+    assert any(
+        level == logging.DEBUG and f"saved as {output}.mp3" in message
+        for _, level, message in caplog.record_tuples
+    )
+    assert any(
+        level == logging.ERROR and "invalid input" in message
+        for _, level, message in caplog.record_tuples
+    )
 
 
 def test_word_check_keeps_prompt_shape_and_filters_known_word(monkeypatch):
