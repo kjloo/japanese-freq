@@ -24,6 +24,27 @@ def test_unset_provider_defaults_to_none(monkeypatch):
     assert config.validate()
 
 
+def test_legacy_provider_keys_report_replacements_even_when_disabled(monkeypatch):
+    monkeypatch.setenv("LLM_PROVIDER", "none")
+    legacy_settings = {
+        "mlx_server_url": "mlx.base_url",
+        "mlx_model_name": "mlx.model",
+        "ollama_server_url": "ollama.base_url",
+        "ollama_model": "ollama.model",
+        "openrouter_base_url": "openrouter.base_url",
+        "openrouter_model": "openrouter.model",
+        "openrouter_api_key": "openrouter.api_key",
+    }
+
+    with pytest.raises(ValueError) as exc:
+        LLMConfig({"llm": dict.fromkeys(legacy_settings, "legacy-value")})
+
+    message = str(exc.value)
+    for old, new in legacy_settings.items():
+        assert f"llm.{old} -> llm.{new}" in message
+    assert "legacy-value" not in message
+
+
 def test_env_selects_only_the_active_provider_block(monkeypatch):
     monkeypatch.setenv("LLM_PROVIDER", " OLLAMA ")
     monkeypatch.setenv("OLLAMA_MODEL", "model:env")

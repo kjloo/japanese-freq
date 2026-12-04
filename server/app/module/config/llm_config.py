@@ -47,6 +47,16 @@ _CONNECTION_DEFAULTS = {
     ),
 }
 
+_LEGACY_PROVIDER_KEYS = {
+    "mlx_server_url": "mlx.base_url",
+    "mlx_model_name": "mlx.model",
+    "ollama_server_url": "ollama.base_url",
+    "ollama_model": "ollama.model",
+    "openrouter_base_url": "openrouter.base_url",
+    "openrouter_model": "openrouter.model",
+    "openrouter_api_key": "openrouter.api_key",
+}
+
 
 def _is_http_url(value: object) -> bool:
     if not isinstance(value, str):
@@ -74,6 +84,17 @@ class LLMConfig:
         :param config: The configuration dictionary from YAML.
         """
         llm_config = config.get("llm", {})
+
+        legacy_keys = [
+            f"llm.{old} -> llm.{new}"
+            for old, new in _LEGACY_PROVIDER_KEYS.items()
+            if old in llm_config
+        ]
+        if legacy_keys:
+            raise ValueError(
+                "Move legacy LLM provider settings in your YAML config: "
+                + ", ".join(legacy_keys)
+            )
 
         self.provider = LLMProviderType.parse(
             os.getenv("LLM_PROVIDER", llm_config.get("provider"))
