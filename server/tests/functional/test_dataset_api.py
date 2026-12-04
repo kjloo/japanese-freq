@@ -23,7 +23,7 @@ def test_get_characters_returns_names_with_refs(client, dataset):
     ]
     dataset.write_text("\n".join(json.dumps(e) for e in entries) + "\n")
 
-    response = client.get("/api/dataset/characters")
+    response = client.get("/api/speech/characters")
 
     assert response.status_code == 200
     assert response.json() == {
@@ -35,7 +35,7 @@ def test_get_characters_returns_names_with_refs(client, dataset):
 
 
 def test_get_characters_without_dataset_is_empty(client, dataset):
-    response = client.get("/api/dataset/characters")
+    response = client.get("/api/speech/characters")
 
     assert response.status_code == 200
     assert response.json() == {"characters": []}

@@ -26,7 +26,7 @@ connections and the `<video>` element's stream URL.
 | `/` | `WelcomeCard` | Landing page |
 | `/mine` | `MineMenu` | Processing hub: pick inputs, run analysis, watch progress |
 | `/chat` | `Chat` | LLM chat (`POST /api/llm/generate`) |
-| `/tts` | `TTS` | Text-to-speech: voice clone + voice design (`/api/generate`, `/api/dataset`, `/api/languages`) |
+| `/tts` | `TTS` | Text-to-speech: voice clone + voice design (`/api/speech/*`) |
 | `*` | — | "Page not found" |
 
 `App` reads `GET /api/system/capabilities` at startup. The
@@ -49,7 +49,17 @@ capabilities request fails.
 | `VideoPlayer` | Streams video + styled subtitles; saves words as Anki cards | `GET /api/video/stream/{src}`, `POST /api/video/subtitles/{src}`, `GET /api/anki/configs/{id}`, `POST /api/anki/decks/{id}/cards` |
 | `AnkiCard` | Anki deck/model browser and config editor | `GET/POST /api/anki/*` |
 | `Chat` | LLM conversation UI | `POST /api/llm/generate` |
-| `TTS` | Speech generation UI (clone via dataset characters, design via prompts; sampling sliders, generated-clip playlist) | `GET /api/languages/`, `GET /api/dataset/characters`, `GET /api/generate/status`, `POST /api/generate/` |
+| `TTS` | Speech generation UI (clone via dataset characters, design via prompts; sampling sliders, generated-clip playlist) | `GET /api/speech/languages`, `GET /api/speech/characters`, `GET /api/speech/status`, `POST /api/speech/generate` |
+
+## API Layer (`src/api/`)
+- `src/api/client.ts` provides the shared axios instance (`httpClient`),
+  `ApiError` / `toApiError` error normalization, `buildApiPath` /
+  `createDomainClient(domain)` enforcing `/api/<domain>/<resource>` URLs and
+  HTTP verb helpers (`get`, `post`, `put`, `delete`), and `fetchBlob`.
+- Domain modules live under `src/api/<domain>/index.ts`, mirroring the server
+  controllers (`anki`, `frequency`, `io`, `llm`, `speech`, `system`, `video`,
+  `word`). Components import from `src/api/<domain>` instead of calling
+  `axios` directly.
 
 ## Conventions
 - Components use shared styles or a colocated `<Name>.module.css`.

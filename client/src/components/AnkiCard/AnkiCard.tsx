@@ -1,5 +1,12 @@
 import { useState, useEffect, FunctionComponent } from "react";
-import axios from "axios";
+import {
+  fetchAnkiConfigFields,
+  fetchAnkiConfigs,
+  fetchAnkiDecks,
+  fetchAnkiModelFields,
+  fetchAnkiModels,
+  saveAnkiConfig,
+} from "../../api/anki";
 import commonStyles from "../CommonConfigs.module.css";
 import type { AnkiConfig } from "../../types/AnkiTypes";
 
@@ -28,58 +35,52 @@ const AnkiCard: FunctionComponent<AnkiCardProps> = ({ onCancel }) => {
     // Fetch Anki decks from the API
     const fetchDecks = async () => {
       try {
-        const decksResponse = await axios.get("/api/anki/decks");
-        const deckMap: [string, number][] = Object.entries(
-          decksResponse.data.decks,
-        );
+        const decksData = await fetchAnkiDecks();
+        const deckMap: [string, number][] = Object.entries(decksData);
         setDecks(new Map(deckMap));
-        const [deckFirstKey, deckFirstValue] = deckMap[0];
-        setSelectedDeck(deckFirstKey);
-        setSelectedDeckId(deckFirstValue);
+        if (deckMap.length > 0) {
+          const [deckFirstKey, deckFirstValue] = deckMap[0];
+          setSelectedDeck(deckFirstKey);
+          setSelectedDeckId(deckFirstValue);
+        }
 
-        const modelsResponse = await axios.get("/api/anki/models");
-        const modelMap: [string, number][] = Object.entries(
-          modelsResponse.data.models,
-        );
+        const modelsData = await fetchAnkiModels();
+        const modelMap: [string, number][] = Object.entries(modelsData);
         setModels(new Map(modelMap));
-        const [modelFirstKey, modelFirstValue] = modelMap[0];
-        setSelectedModel(modelFirstKey);
-        setSelectedModelId(modelFirstValue);
+        if (modelMap.length > 0) {
+          const [modelFirstKey, modelFirstValue] = modelMap[0];
+          setSelectedModel(modelFirstKey);
+          setSelectedModelId(modelFirstValue);
+        }
       } catch (error) {
         console.error("Error fetching Anki models:", error);
       }
     };
     const fetchConfigs = async () => {
       try {
-        const response = await axios.get("/api/anki/configs");
-        setConfigs(response.data.configs);
-        setSelectedConfig(
-          response.data.configs.length > 0 ? response.data.configs[0]._id : "",
-        );
+        const fetchedConfigs = await fetchAnkiConfigs();
+        setConfigs(fetchedConfigs);
+        setSelectedConfig(fetchedConfigs.length > 0 ? fetchedConfigs[0] : null);
       } catch (error) {
         console.error("Error fetching configs:", error);
       }
     };
-    fetchDecks();
-    fetchConfigs();
+    void fetchDecks();
+    void fetchConfigs();
   }, []);
 
   useEffect(() => {
     const fetchModelFieldsAndSettings = async () => {
       if (modelSelected && selectedModelId) {
         try {
-          const ankiResp = await axios.get(
-            `/api/anki/models/${selectedModelId}/fields`,
-          );
-          setModelFields(ankiResp.data.fields);
-          const appSettings = await axios.get(`/api/anki/configs/fields`);
-          setSettingsFields(appSettings.data.fields);
+          setModelFields(await fetchAnkiModelFields(selectedModelId));
+          setSettingsFields(await fetchAnkiConfigFields());
         } catch (error) {
           console.error("Error fetching Anki model fields:", error);
         }
       }
     };
-    fetchModelFieldsAndSettings();
+    void fetchModelFieldsAndSettings();
   }, [modelSelected, selectedModelId]);
 
   const settingsFieldsDropDown = (field: string) => {
@@ -158,7 +159,7 @@ const AnkiCard: FunctionComponent<AnkiCardProps> = ({ onCancel }) => {
         settings: configFieldsSelected,
         ...(selectedConfig ? { id: selectedConfig._id } : {}),
       };
-      await axios.post("/api/anki/configs", configJson);
+      await saveAnkiConfig(configJson);
       console.log("Configuration saved successfully");
       onCancel();
     } catch (error) {

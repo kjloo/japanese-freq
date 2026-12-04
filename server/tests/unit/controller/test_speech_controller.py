@@ -4,10 +4,10 @@ import pytest
 
 
 @pytest.mark.usefixtures("client")
-@patch("app.controller.generate_controller.tts_service.generate_speech")
+@patch("app.controller.speech_controller.tts_service.generate_speech")
 def test_generate_speech_success(mock_generate, client):
     mock_generate.return_value = {
-        "filepath": "/api/output/Fiora_hello_01.mp3",
+        "filepath": "/api/speech/output/Fiora_hello_01.mp3",
         "filename": "Fiora_hello_01.mp3",
         "mode": "clone",
     }
@@ -21,7 +21,7 @@ def test_generate_speech_success(mock_generate, client):
         "filename": "hello",
     }
 
-    response = client.post("/api/generate/", json=payload)
+    response = client.post("/api/speech/generate", json=payload)
 
     assert response.status_code == 200
     data = response.json()
@@ -31,7 +31,7 @@ def test_generate_speech_success(mock_generate, client):
 
 @pytest.mark.usefixtures("client")
 def test_generate_speech_validation_error(client):
-    response = client.post("/api/generate/", json={})
+    response = client.post("/api/speech/generate", json={})
 
     assert response.status_code == 400
     assert "error" in response.json()
@@ -41,7 +41,7 @@ def test_generate_speech_validation_error(client):
 def test_generate_speech_clone_requires_name_and_ref(client):
     payload = {"mode": "clone", "text": "Hello", "lang": "English"}
 
-    response = client.post("/api/generate/", json=payload)
+    response = client.post("/api/speech/generate", json=payload)
 
     assert response.status_code == 400
     assert "error" in response.json()
@@ -51,14 +51,14 @@ def test_generate_speech_clone_requires_name_and_ref(client):
 def test_generate_speech_generate_requires_instruct(client):
     payload = {"mode": "generate", "text": "Hello", "lang": "English"}
 
-    response = client.post("/api/generate/", json=payload)
+    response = client.post("/api/speech/generate", json=payload)
 
     assert response.status_code == 400
     assert "error" in response.json()
 
 
 @pytest.mark.usefixtures("client")
-@patch("app.controller.generate_controller.tts_service.generate_speech")
+@patch("app.controller.speech_controller.tts_service.generate_speech")
 def test_generate_speech_bad_reference(mock_generate, client):
     # Unknown dataset reference surfaces as a 400
     mock_generate.side_effect = ValueError("No reference found for name 'X'")
@@ -71,14 +71,14 @@ def test_generate_speech_bad_reference(mock_generate, client):
         "ref": "normal",
     }
 
-    response = client.post("/api/generate/", json=payload)
+    response = client.post("/api/speech/generate", json=payload)
 
     assert response.status_code == 400
     assert "error" in response.json()
 
 
 @pytest.mark.usefixtures("client")
-@patch("app.controller.generate_controller.tts_service.generate_speech")
+@patch("app.controller.speech_controller.tts_service.generate_speech")
 def test_generate_speech_service_failure(mock_generate, client):
     # An unexpected crash (e.g. sidecar unreachable) surfaces as a 500
     mock_generate.side_effect = Exception("Sidecar unreachable")
@@ -90,20 +90,46 @@ def test_generate_speech_service_failure(mock_generate, client):
         "instruct": "A calm voice",
     }
 
-    response = client.post("/api/generate/", json=payload)
+    response = client.post("/api/speech/generate", json=payload)
 
     assert response.status_code == 500
     assert response.json()["error"] == "Internal model error"
 
 
 @pytest.mark.usefixtures("client")
-@patch("app.controller.generate_controller.tts_service.get_tts_status")
+@patch("app.controller.speech_controller.tts_service.get_tts_status")
 def test_get_status_route(mock_status, client):
     mock_status.return_value = {"provider": "mlx-audio", "available": True}
 
-    response = client.get("/api/generate/status")
+    response = client.get("/api/speech/status")
 
     assert response.status_code == 200
     data = response.json()
     assert data["provider"] == "mlx-audio"
     assert data["available"] is True
+
+
+@pytest.mark.usefixtures("client")
+@patch("app.controller.speech_controller.DatasetService.get_available_labels_for_name")
+@patch("app.controller.speech_controller.DatasetService.get_character_names")
+def test_get_characters_route(mock_names, mock_labels, client):
+    mock_names.return_value = ["Fiora"]
+    mock_labels.return_value = ["normal", "happy"]
+
+    response = client.get("/api/speech/characters")
+
+    assert response.status_code == 200
+    assert response.json() == {
+        "characters": [{"name": "Fiora", "refs": ["normal", "happy"]}]
+    }
+
+
+@pytest.mark.usefixtures("client")
+@patch("app.controller.speech_controller.LanguageService.get_supported_languages")
+def test_get_languages_route(mock_languages, client):
+    mock_languages.return_value = ["Japanese", "English"]
+
+    response = client.get("/api/speech/languages")
+
+    assert response.status_code == 200
+    assert response.json() == {"languages": ["Japanese", "English"]}

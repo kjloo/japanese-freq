@@ -1,10 +1,12 @@
-import axios from "axios";
+import { createDomainClient } from "../client";
+
+const systemClient = createDomainClient("system");
 
 export type Capabilities = Readonly<Partial<Record<string, boolean>>>;
 
 export async function fetchCapabilities(): Promise<Capabilities> {
   try {
-    const { data } = await axios.get<Capabilities>("/api/system/capabilities");
+    const data = await systemClient.get<Capabilities>("capabilities");
     return data ?? {};
   } catch {
     return {};

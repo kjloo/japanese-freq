@@ -43,4 +43,4 @@ text-to-speech, built with:
 - `.pre-commit-config.yaml` - Automated code quality hooks
 - `Makefile` - Centralized build/test/command interface
 - `my_dataset/` - Gitignored TTS voice-clone dataset (wavs + train.jsonl)
-- `output/` - Generated MP3s, served at `/api/output/`
+- `output/` - Generated MP3s, served at `/api/speech/output/`

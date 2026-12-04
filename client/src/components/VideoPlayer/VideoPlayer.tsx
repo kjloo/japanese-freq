@@ -1,6 +1,7 @@
 import { useRef, useState, useEffect, FunctionComponent } from "react";
-import axios from "axios";
 import DOMPurify from "dompurify";
+import { createAnkiDeckCard, fetchAnkiConfig } from "../../api/anki";
+import { fetchVideoSubtitles, getVideoStreamUrl } from "../../api/video";
 import styles from "./VideoPlayer.module.css";
 import { ProcessVideoSettings } from "../../types/ProcessVideoSettings";
 import { AnkiConfig } from "../../types/AnkiTypes";
@@ -72,51 +73,38 @@ const VideoPlayer: FunctionComponent<VideoPlayerProps> = ({
   const [progress, setProgress] = useState(0); // State to track video progress
   const [isPlaying, setIsPlaying] = useState(false); // State to track if the video is playing
   const [videoUrl, setVideoUrl] = useState<string | null>(null); // State to store the video URL
-  const [subtitleUrl, setSubtitleUrl] = useState<string | null>(null); // State to store the subtitle URL
   const [subtitles, setSubtitles] = useState<Subtitle[]>([]); // Parsed subtitles
   const [currentSubtitle, setCurrentSubtitle] = useState<string>(""); // Current subtitle text
   const [config, setConfig] = useState<AnkiConfig | null>(null); // State to store the Anki configuration
 
   useEffect(() => {
-    // Construct the video URL from the API endpoint
-    const apiUrl = `/api/video/stream/${source}`;
-    setVideoUrl(apiUrl);
-
-    const subtitleApiUrl = `/api/video/subtitles/${source}`;
-    setSubtitleUrl(subtitleApiUrl);
+    setVideoUrl(getVideoStreamUrl(source));
   }, [source]);
 
   useEffect(() => {
+    if (!settings.anki_config_id) return;
+    const configId = settings.anki_config_id;
     const getConfig = async () => {
       try {
-        const response = await axios.get(
-          `/api/anki/configs/${settings.anki_config_id}`,
-        );
-        setConfig(response.data.config);
+        setConfig(await fetchAnkiConfig(configId));
       } catch (error) {
         console.error("Error fetching Anki configuration:", error);
       }
     };
-    getConfig();
+    void getConfig();
   }, [settings.anki_config_id]);
 
   useEffect(() => {
     // Fetch and parse subtitles along with ignored words
-    if (subtitleUrl) {
-      axios
-        .post(subtitleUrl, settings)
-        .then((response) => {
-          const { subtitles: subtitleContent } = response.data;
-
-          // Parse the subtitle content
-          const parsedSubtitles = parseVTT(subtitleContent);
-          setSubtitles(parsedSubtitles);
-        })
-        .catch((error) => {
-          console.error("Error fetching subtitles:", error);
-        });
-    }
-  }, [subtitleUrl, settings]);
+    fetchVideoSubtitles(source, settings)
+      .then(({ subtitles: subtitleContent }) => {
+        const parsedSubtitles = parseVTT(subtitleContent);
+        setSubtitles(parsedSubtitles);
+      })
+      .catch((error) => {
+        console.error("Error fetching subtitles:", error);
+      });
+  }, [source, settings]);
 
   const handlePlayPause = (pause: boolean | null) => {
     if (!videoRef.current) return;
@@ -162,10 +150,11 @@ const VideoPlayer: FunctionComponent<VideoPlayerProps> = ({
 
   const handleAnkiCardCreation = async () => {
     handlePlayPause(true);
+    if (!config) return;
     try {
-      await axios.post(`/api/anki/decks/${config?.deck_id}/cards`, config);
+      await createAnkiDeckCard(config.deck_id, config);
     } catch (error) {
-      console.error("Error fetching Anki configuration:", error);
+      console.error("Error creating Anki card:", error);
     }
   };
 

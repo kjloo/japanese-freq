@@ -1,6 +1,6 @@
 import { useState, useEffect, useCallback, FunctionComponent } from "react";
-import axios from "axios";
 import { io } from "socket.io-client";
+import { startFrequencyProcess } from "../../api/frequency";
 import AnkiCard from "../AnkiCard/AnkiCard";
 import WordCheckForm from "../WordCheckForm";
 import VideoPlayer from "../VideoPlayer/VideoPlayer";
@@ -18,13 +18,7 @@ const requestProcessing = async (
   wordCheckSid?: string,
 ) => {
   try {
-    const response = await axios.post("/api/frequency/process", {
-      ...settings,
-      word_check_sid: wordCheckSid,
-    });
-    if (response.status !== 200) {
-      throw new Error("Failed to start process");
-    }
+    await startFrequencyProcess(settings, wordCheckSid);
   } catch (error) {
     console.error("Error starting process:", error);
   }

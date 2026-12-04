@@ -124,7 +124,7 @@ def generate_speech(payload: dict) -> dict:
     logger.info(f"💾 Saved generated audio to: {out_path}")
 
     return {
-        "filepath": f"/api/output/{out_path.name}",
+        "filepath": f"/api/speech/output/{out_path.name}",
         "filename": out_path.name,
         "mode": mode,
     }

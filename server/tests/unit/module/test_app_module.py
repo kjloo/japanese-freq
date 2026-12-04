@@ -45,11 +45,11 @@ def test_none_mode_only_serves_mining(tmp_path, monkeypatch):
             "/chat",
             "/tts",
             "/api/llm/status",
-            "/api/generate/status",
-            "/api/dataset/characters",
-            "/api/languages/",
-            "/api/output/clip.mp3",
+            "/api/speech/status",
+            "/api/speech/characters",
+            "/api/speech/languages",
+            "/api/speech/output/clip.mp3",
         ):
             assert client.get(path).status_code == 404
         assert client.post("/api/llm/generate", json={}).status_code == 404
-        assert client.post("/api/generate/", json={}).status_code == 404
+        assert client.post("/api/speech/generate", json={}).status_code == 404
