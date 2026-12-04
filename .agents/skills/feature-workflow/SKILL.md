@@ -33,8 +33,12 @@ skip the plan file.
   drive several modules together go in `tests/functional/`; tests that need
   Docker (MongoDB) go in `tests/integration/`. Tests mock the MLX/LLM
   providers, so they run anywhere (no Apple Silicon or model download needed).
-- **Client (vitest):** tests live alongside source in
-  `client/src/**/__tests__/` (e.g. `client/src/api/__tests__/generate.test.ts`).
+- **Client (vitest):** each test sits in the `__tests__/` directory next
+  to the file it tests and is named after it: `<Name>.tsx` ->
+  `__tests__/<Name>.test.tsx`, `<name>.ts` -> `__tests__/<name>.test.ts`
+  (e.g. `client/src/api/__tests__/generate.test.ts`). Full rules are in
+  the `node-client-helper` skill
+  (`.claude/skills/node-client-helper/SKILL.md`).
 - For bug fixes, write a test that fails before the fix (red), then make
   it pass (green).
 
@@ -50,8 +54,8 @@ skip the plan file.
   diagnostics, info for significant normal events, warning for unexpected
   recoverable conditions, and error for failed operations.
 - **Client:** source under `client/src/` (Vite, TypeScript, CSS
-  Modules). Match existing module structure; eslint + prettier enforced
-  by pre-commit.
+  Modules). Invoke the `node-client-helper` skill first and match its
+  structure and conventions; eslint + prettier enforced by pre-commit.
 
 ## 4. Validate — always via `make`
 
@@ -69,9 +73,6 @@ make client/format   # prettier --write
 ```
 
 All of these must pass before a change is considered done or committed —
-this is the project's commit gate.
-
-All four must pass before a change is considered done or committed —
 this is the project's commit gate.
 
 ## Environment rules

@@ -46,8 +46,11 @@ connections and the `<video>` element's stream URL.
 - Routes are defined in `App.tsx` only — no nested routers; lazy imports are
   wrapped in a `Suspense` boundary.
 - Type declarations live in `src/types/` and `src/declarations.d.ts`.
-- Tests live in `src/components/__tests__/` as `*.test.tsx`; external modules
-  (e.g. `socket.io-client`) are mocked via `vi.mock`.
+- Each test lives in the `__tests__/` directory next to the file it tests
+  and is named after it (`src/App.tsx` -> `src/__tests__/App.test.tsx`);
+  external modules (e.g. `socket.io-client`) are mocked via `vi.mock`.
+  Full rules are in the `node-client-helper` skill
+  (`.claude/skills/node-client-helper/SKILL.md`).
 - Lint/format: `make client/lint` (ESLint) / `make client/format` (Prettier).
 
 ## Production
