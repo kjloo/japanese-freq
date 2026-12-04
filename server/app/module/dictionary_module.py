@@ -52,7 +52,7 @@ def _load_ignore_list() -> set[str]:
     except Exception as e:
         logger.warning(f"Ignore list unavailable from MongoDB: {e}")
 
-    if os.path.exists(ignore_list_file):
+    if os.path.isfile(ignore_list_file):
         with open(ignore_list_file, "r") as f:
             return set(json.load(f))
     return set()
