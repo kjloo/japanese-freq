@@ -14,6 +14,7 @@ class TTSConfig:
             "TTS_SERVER_URL",
             tts_config.get("server_url", "http://localhost:8081/v1"),
         )
+        self.reference_root = os.getenv("TTS_REFERENCE_ROOT")
         self.clone_model = os.getenv(
             "TTS_CLONE_MODEL",
             tts_config.get(

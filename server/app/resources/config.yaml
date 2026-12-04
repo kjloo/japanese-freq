@@ -1,9 +1,9 @@
 anki:
   port: 8765
-  host: http://host.docker.internal
+  host: http://localhost
 mongo:
   port: 27017
-  host: mongodb
+  host: localhost
   db: language
   user: tinkerm0nk3y808
   password: tinkerm0nk3y808

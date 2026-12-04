@@ -2,10 +2,7 @@ from unittest import mock
 
 import pytest
 
-from tests.fixture.mongo_fixture import mongo_test
 
-
-@pytest.mark.usefixtures("mongo_test")
 @mock.patch("app.service.subtitle_service.word_service.get_ignore_list")
 def test_style_subtitles(mock_ignore_list):
     from app.service import subtitle_service
@@ -44,7 +41,6 @@ def test_style_subtitles(mock_ignore_list):
     assert styled_subtitles == expected
 
 
-@pytest.mark.usefixtures("mongo_test")
 @mock.patch("app.service.subtitle_service.word_service.get_ignore_list")
 def test_get_base_words(mock_ignore_list):
     from app.service import subtitle_service

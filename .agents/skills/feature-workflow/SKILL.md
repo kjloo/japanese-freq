@@ -27,11 +27,12 @@ skip the plan file.
 
 ## 2. Write tests before the implementation
 
-- **Server (pytest):** tests live under `server/tests/` — controllers in
-  `server/tests/controller/`, services/gateways alongside them
-  (e.g. `server/tests/service/speech/`), utilities in
-  `server/tests/test_tts_utils.py`. Tests mock the MLX/LLM providers, so
-  they run anywhere (no Apple Silicon or model download needed).
+- **Server (pytest):** tests live under `server/tests/` (see
+  `server/tests/README.md`). Unit tests mirror `app/` one-to-one:
+  `app/<path>/<name>.py` -> `tests/unit/<path>/test_<name>.py`. Tests that
+  drive several modules together go in `tests/functional/`; tests that need
+  Docker (MongoDB) go in `tests/integration/`. Tests mock the MLX/LLM
+  providers, so they run anywhere (no Apple Silicon or model download needed).
 - **Client (vitest):** tests live alongside source in
   `client/src/**/__tests__/` (e.g. `client/src/api/__tests__/generate.test.ts`).
 - For bug fixes, write a test that fails before the fix (red), then make
@@ -59,7 +60,7 @@ Run tests, lint, and format ONLY through Makefile targets. Never call
 `pip` directly:
 
 ```bash
-make server/test     # pytest
+make server/test     # pytest (all; server/test/unit|functional|integration for one type)
 make client/test     # vitest
 make server/lint     # ruff --fix
 make server/format   # black
@@ -76,19 +77,13 @@ this is the project's commit gate.
 ## Environment rules
 
 - Dependencies are installed ONLY by `make server/setup`, which runs pip
-  inside the repo's direnv-managed venv (`.direnv/python-3.13`). Never
+  inside the repo's Make-managed venv (`.direnv/python-3.13`). Never
   run `pip` against the Homebrew/desktop Python; never create throwaway
   venvs.
-- In a worktree where `.direnv` is not bootstrapped, put the main
-  checkout's venv on `PATH` first, then run `make` normally:
-
-  ```bash
-  PATH="/Users/kaleb/Documents/Code/japanese-freq/.direnv/python-3.13/bin:$PATH" make server/test
-  ```
 
 - MLX generation requires Apple Silicon — real-audio verification runs on
   the local Mac through the `mlx_audio.server` sidecar
-  (`make tts-sidecar/run`, port 8081). `make dev`/`make run`/`make server/run`
-  auto-start both sidecars via `infra/up`.
+  (`make tts-sidecar/run`, port 8081). The sidecars are opt-in and don't
+  block startup of the web stack.
 - Workflow constraints: no auto-commit/push; stage changes and present
   the diff for review; commit only on explicit approval.

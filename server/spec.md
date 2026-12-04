@@ -44,12 +44,15 @@ server on `:5173`).
 
 ### GET /api/io/inputs
 Lists the names of all input sources found under `input/`.
+Video sources require a video and subtitles. An optional `.offset` file sets
+the starting timestamp for audio extraction; the default is zero.
 
 - **Response**: `{"inputs": string[]}`
 
 ### POST /api/frequency/process
 Starts frequency analysis over the selected inputs on a background thread.
 Progress is emitted on the `progress` socket event.
+Subtitle analysis includes the final cue even without a trailing blank line.
 
 - **Body**: `{"inputs": string[], "word_check": bool, "freq_min": int, "requires_definition": bool, "min_word_length": int}`
 - **Response**: `{"status": "started"}`
@@ -139,6 +142,9 @@ Saves the MP3 under `server/output/` and returns a playable URL.
     `max_tokens`
 - **Response**: `{"filepath": "/api/output/<file>.mp3", "filename": string, "mode": string}`
 - **Status**: `400` on validation failure, `500` on provider failure
+
+When `TTS_REFERENCE_ROOT` is set, clone requests use reference paths
+relative to the dataset, rooted at that directory on the sidecar host.
 
 ### GET /api/generate/status
 - **Response**: `{"provider": string, "available": bool, "model": string}` —

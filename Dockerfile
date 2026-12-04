@@ -1,50 +1,25 @@
-# === BASE STAGE ===
-FROM python:3.12.11-slim AS base
-
-# Install necessary system dependencies
-RUN apt-get update && apt-get install -y \
-    mecab \
-    libmecab-dev \
-    mecab-ipadic-utf8 \
-    ffmpeg \
-    git \
-    make \
-    g++ \
-    curl \
-    xz-utils \
-    file \
-    sudo \
-    && apt-get clean \
+FROM python:3.13-slim AS server-deps
+RUN apt-get update && apt-get install -y --no-install-recommends g++ \
     && rm -rf /var/lib/apt/lists/*
+WORKDIR /build
+COPY requirements.txt .
+RUN python -m venv /opt/venv \
+    && /opt/venv/bin/pip install --no-cache-dir -r requirements.txt
 
-# Set environment variable for MeCab dictionary path
-ENV MECABRC=/usr/local/etc/mecabrc
-
-COPY ./requirements.txt /tmp/requirements.txt
-RUN pip install -r /tmp/requirements.txt
-
-# === CLIENT STAGE ===
-FROM node:24-alpine3.21 AS client-builder
-
+FROM node:24-alpine AS client-builder
 WORKDIR /app
-COPY ./client /app
+COPY client/package.json client/package-lock.json ./
 RUN npm ci
+COPY client/ ./
 RUN npm run build
 
-# === FINAL STAGE ===
-FROM base
-
-# Set the working directory
+FROM python:3.13-slim
+RUN apt-get update && apt-get install -y --no-install-recommends ffmpeg \
+    && rm -rf /var/lib/apt/lists/*
+COPY --from=server-deps /opt/venv /opt/venv
+ENV PATH="/opt/venv/bin:$PATH"
 WORKDIR /server
-
-# Copy server code
-COPY ./server/app /server/app
-
-# Copy the built client files from the client-builder stage
+COPY server/app ./app
 COPY --from=client-builder /app/dist /app/static
-
-# Expose the port for the FastAPI server
 EXPOSE 8000
-
-# Run the app with Uvicorn
 CMD ["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8000"]

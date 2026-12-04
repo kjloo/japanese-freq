@@ -14,7 +14,12 @@ VideoData = namedtuple("VideoData", ["subtitles", "video", "offset"])
 
 class VideoContent(SourceContent):
     def __init__(
-        self, input_dir: str, output_dir: str, subtitles: str, video: str, offset: str
+        self,
+        input_dir: str,
+        output_dir: str,
+        subtitles: str,
+        video: str,
+        offset: str | None = None,
     ):
         super().__init__(input_dir, output_dir)
         subtitles = self._convert_subtitles_to_vtt(subtitles)
@@ -23,9 +28,10 @@ class VideoContent(SourceContent):
 
     def parse_file(self) -> list[JapaneseContent]:
         input_file = self.get_subtitles()
-        data = []
         with open(input_file) as f:
             data = f.readlines()
+        # Treat EOF as a cue separator.
+        data.append("")
 
         time_pattern = re.compile(
             r"((\d{2}:)?\d{2}:\d{2}[,.]\d{3}) --> ((\d{2}:)?\d{2}:\d{2}[,.]\d{3})"
@@ -86,8 +92,11 @@ class VideoContent(SourceContent):
     def get_video(self) -> str:
         return os.path.join(self.input_dir, self.video_data.video)
 
-    def _get_offset(self) -> str:
-        return os.path.join(self.input_dir, self.video_data.offset)
+    def _get_offset(self) -> str | None:
+        offset_file = self.video_data.offset
+        if offset_file is None:
+            return None
+        return os.path.join(self.input_dir, offset_file)
 
     def _remove_parentheses(self, text: str) -> str:
         stack = []
@@ -141,10 +150,11 @@ class VideoContent(SourceContent):
 
 
 class VideoDownloader:
-    def __init__(self, video_file: str, offset_file: str):
+    def __init__(self, video_file: str, offset_file: str | None):
         offset = "00:00:00.000"
-        with open(offset_file) as f:
-            offset = f.read().strip()
+        if offset_file is not None:
+            with open(offset_file) as f:
+                offset = f.read().strip()
         self.video_file = video_file
         self.in_file = ffmpeg.input(self.video_file, ss=offset).audio
 

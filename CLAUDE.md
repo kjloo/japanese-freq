@@ -11,8 +11,7 @@ text-to-speech, built with:
   Anki/LLM/TTS support
 - **Client**: React/Vite frontend with type-safe TypeScript
 - **Sidecars** (Apple Silicon MLX, local only): `mlx_lm.server` :8080
-  (LLM), `mlx_audio.server` :8081 (TTS) — auto-started by `make dev`,
-  `make run`, `make server/run`, `make infra/up`
+  (LLM), `mlx_audio.server` :8081 (TTS) — optional; see the README
 
 ## Core Components
 - **Server Stack**:
@@ -36,9 +35,8 @@ text-to-speech, built with:
 - Unified Makefile for cross-stack commands
 
 ## Key Configuration
-- `.envrc` - Shell environment management (direnv-managed venv; never run
-  pip outside it)
+- `.envrc` - Optional activation of the Make-managed Python environment
 - `.pre-commit-config.yaml` - Automated code quality hooks
 - `Makefile` - Centralized build/test/command interface
 - `my_dataset/` - Gitignored TTS voice-clone dataset (wavs + train.jsonl)
-- `server/output/` - Generated MP3s, served at `/api/output/`
+- `output/` - Generated MP3s, served at `/api/output/`

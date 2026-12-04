@@ -10,7 +10,7 @@ import {
 import ProcessSettings from "../ProcessSettings/ProcessSettings";
 import styles from "./MineMenu.module.css";
 
-const socket = io("http://localhost:8000");
+const socket = io();
 
 // Define an enum to manage the component's state
 enum ViewState {

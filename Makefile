@@ -1,170 +1,155 @@
--include .env
-export
-
-# Default goal displays the help menu
 .DEFAULT_GOAL := help
 
-# --- HELP MENU ---
-.PHONY: help
-help: ## 📋 Show this help menu
-	@echo "========================================================================"
-	@echo "                    🛠️  DEVELOPMENT COMMANDS"
-	@echo "========================================================================"
-	@grep -E '^[a-zA-Z_/.-]+:.*?## .*$$' $(MAKEFILE_LIST) | \
-		sed -e 's/^.*Makefile://' | \
-		sort | \
-		awk 'BEGIN {FS = ":.*?## "}; {printf "\033[36m%-20s\033[0m %s\n", $$1, $$2}'
-	@echo "========================================================================"
+PYTHON ?= python3.13
+VENV := $(CURDIR)/.direnv/python-3.13
+MLX_VENV := $(CURDIR)/.direnv/mlx
+MLX_HOST ?= 127.0.0.1
+APP_USER ?= $(shell id -u):$(shell id -g)
+UVICORN := "$(VENV)/bin/uvicorn" app.main:app --host 127.0.0.1 --port 8000 --reload --reload-dir app $(if $(wildcard .env),--env-file ../.env)
+COMPOSE := docker compose
 
-# --- PROJECT WIDE ---
+.PHONY: help setup data/setup dev run stop infra/up build docker/build docker/run docker/stop docker/logs
+.PHONY: server/setup server/run server/test server/test/unit server/test/functional server/test/integration server/lint server/format server/clean
+.PHONY: client/setup client/run client/test client/lint client/format client/clean
+.PHONY: sidecar/setup sidecar/run tts-sidecar/run hooks/install quality format clean
 
-.PHONY: setup
-setup: server/setup client/setup ## 🏗️  Initial setup for both server and client
+help: ## Show available commands
+	@awk '/^[a-zA-Z_\/.-]+:.*## / { split($$0, a, "## "); sub(/:.*/, "", a[1]); printf "  %-24s %s\n", a[1], a[2] }' Makefile
 
-.PHONY: build
-build: ## 🐳 Build docker containers
-	docker compose build
+setup: server/setup client/setup ## Install dependencies for local development
 
-.PHONY: dev
-dev: ## 🚀 Start full stack locally in dev mode (attached, hot reload)
-	@(sleep 3 && open http://localhost:5173) &
-	@$(MAKE) -j2 server/run client/run
-
-.PHONY: run
-run: infra/up ## 🏃 Run full stack locally in background
-	@echo "Starting the server in background (logs: server.log)..."
-	@((cd server && nohup uvicorn app.main:app --host 0.0.0.0 --port 8000 --reload --reload-dir app > ../server.log 2>&1 < /dev/null) &)
-	@echo "Starting the client in background (logs: client.log)..."
-	@((cd client && nohup npm run dev > ../client.log 2>&1 < /dev/null) &)
-	@sleep 3
-	open http://localhost:5173
-
-.PHONY: stop
-stop: ## 🛑 Stop all services
-	@echo "Stopping services..."
-	@lsof -ti:8000 | xargs kill 2>/dev/null || true
-	@lsof -ti:5173 | xargs kill 2>/dev/null || true
-	@pkill -f "mlx_lm server" || true
-	@pkill -f "mlx_audio.server" || true
-	docker compose down
-
-.PHONY: format
-format: server/format client/format ## 🎨 Format all code (Python & JS)
-
-.PHONY: clean
-clean: server/clean client/clean ## 🧹 Clean everything (Server, Client, & Docker)
-	@echo "✨ All systems cleaned."
-
-# --- SERVER ---
-
-.PHONY: server/setup
-server/setup: ## 🐍 Setup server directories and requirements
-	mkdir -p server/input server/output
-	if [ -d input ]; then rsync -a input/ server/input/; fi
-	if [ -d output ]; then rsync -a output/ server/output/; fi
-	rsync -a dictionaries/ server/dictionaries/
-	@if command -v brew >/dev/null 2>&1; then \
-		brew list ffmpeg >/dev/null 2>&1 || brew install ffmpeg; \
-	else \
-		echo "⚠️ Homebrew not found. Please ensure 'ffmpeg' is installed manually for audio encoding."; \
-	fi
-	pip install -r requirements.txt
-
-.PHONY: sidecar/run
-sidecar/run: ## 🤖 Start the MLX-LM sidecar server (Qwen 3.5 9B)
-	@echo "Checking if mlx-lm is installed..."
-	@pip show mlx-lm > /dev/null || pip install mlx-lm
-	@echo "🚀 Starting Qwen3.5 9B on Metal GPU..."
-	@((nohup mlx_lm server --model mlx-community/Qwen3.5-9B-MLX-4bit --host 0.0.0.0 > sidecar.log 2>&1 < /dev/null) &)
-
-.PHONY: tts-sidecar/run
-tts-sidecar/run: ## 🔊 Start the mlx-audio TTS sidecar server (:8081)
-	@echo "Checking if mlx-audio is installed..."
-	@pip show mlx-audio > /dev/null || pip install mlx-audio
-	@echo "🚀 Starting mlx-audio TTS server on port 8081..."
-	@((nohup mlx_audio.server --host 0.0.0.0 --port 8081 > tts-sidecar.log 2>&1 < /dev/null) &)
-
-.PHONY: infra/up
-infra/up: ## 🔌 Start MongoDB + MLX sidecars (LLM :8080, TTS :8081)
-	docker compose up mongodb -d
-	@echo "Waiting for MongoDB to be ready..."
-	@until [ "$$(docker inspect --format='{{.State.Health.Status}}' mongodb)" = "healthy" ]; do \
-		sleep 2; \
+data/setup: ## Check Git LFS dictionaries and prepare shared input/output
+	@for archive in dictionaries/unidic-3.10.zip dictionaries/jmdict_english.zip; do \
+		if [ "$$(head -c 2 "$$archive" 2>/dev/null)" != PK ]; then \
+			echo "Missing dictionary: $$archive. Run git lfs install && git lfs pull." >&2; \
+			exit 1; \
+		fi; \
 	done
-	@echo "Checking for MLX Sidecar..."
-	@if ! curl -s http://localhost:8080/v1/models > /dev/null; then \
-		echo "LLM sidecar not detected. Launching..."; \
-		$(MAKE) sidecar/run; \
-		echo "Waiting for MLX to load..."; \
-		while ! curl -s http://localhost:8080/v1/models > /dev/null; do \
-			sleep 5; \
-		done; \
+	mkdir -p input output my_dataset
+	@test -e .ignorelist.json || printf '[]\n' > .ignorelist.json
+
+dev: infra/up ## Run the local web stack with hot reload (Ctrl-C to stop the web processes)
+	@$(MAKE) -j2 server/serve client/run
+
+run: ## Run the local web stack in the background (logs in .direnv/run)
+	@for pidfile in .direnv/run/server.pid .direnv/run/client.pid; do \
+		if [ -f "$$pidfile" ] && kill -0 "$$(cat "$$pidfile")" 2>/dev/null; then \
+			echo "The local web stack is already running. Run make stop before restarting it." >&2; \
+			exit 1; \
+		fi; \
+	done
+	@$(MAKE) infra/up
+	@mkdir -p .direnv/run
+	@cd server && { nohup $(UVICORN) > ../.direnv/run/server.log 2>&1 < /dev/null & echo $$! > ../.direnv/run/server.pid; }
+	@cd client && { nohup ./node_modules/.bin/vite > ../.direnv/run/client.log 2>&1 < /dev/null & echo $$! > ../.direnv/run/client.pid; }
+	@echo "Web: http://localhost:5173 (make stop to shut down)"
+
+stop: ## Stop background web processes and Compose services
+	@for pidfile in .direnv/run/*.pid; do \
+		[ -f "$$pidfile" ] || continue; \
+		kill "$$(cat "$$pidfile")" 2>/dev/null || true; \
+		rm -f "$$pidfile"; \
+	done
+	$(COMPOSE) down
+
+infra/up: ## Start MongoDB alone and wait for it to be healthy
+	$(COMPOSE) up -d --wait --wait-timeout 60 mongodb
+
+build: docker/build ## Alias for docker/build
+
+docker/build: ## Build the bundled web image for the current CPU architecture
+	$(COMPOSE) build
+
+docker/run: data/setup ## Build and start the web app + MongoDB in Docker
+	APP_USER="$(APP_USER)" $(COMPOSE) up --build -d --wait --wait-timeout 180
+
+docker/logs: ## Follow Docker Compose logs
+	$(COMPOSE) logs -f
+
+docker/stop: ## Stop Docker Compose (keeps MongoDB data)
+	$(COMPOSE) down
+
+server/setup: data/setup ## Create the Python 3.13 environment and install server dependencies
+	@command -v ffmpeg >/dev/null || { echo "Install ffmpeg before running setup." >&2; exit 1; }
+	@if [ -d server/input ] && [ ! -L server/input ] && ! [ input -ef server/input ]; then \
+		if ! rmdir server/input 2>/dev/null; then \
+			if ! rmdir input 2>/dev/null; then \
+				echo "Both input/ and legacy server/input/ contain data. Move any media you want to keep into input/, then remove the empty server/input/ directory and rerun make server/setup." >&2; \
+				exit 1; \
+			fi; \
+			ln -s server/input input || exit 1; \
+		fi; \
 	fi
-	@echo "Checking for MLX-Audio TTS Sidecar..."
-	@if ! curl -s http://localhost:8081/v1/models > /dev/null; then \
-		echo "TTS sidecar not detected. Launching..."; \
-		$(MAKE) tts-sidecar/run; \
-		echo "Waiting for mlx-audio to load..."; \
-		while ! curl -s http://localhost:8081/v1/models > /dev/null; do \
-			sleep 5; \
-		done; \
-	fi
-	@echo "All systems green."
+	$(PYTHON) -m venv "$(VENV)"
+	"$(VENV)/bin/pip" install -r requirements.txt
+	@for path in input output dictionaries .ignorelist.json; do \
+		[ -e "server/$$path" ] || [ -L "server/$$path" ] || ln -s "../$$path" "server/$$path"; \
+	done
 
-.PHONY: server/run
-server/run: infra/up ## ⚡ Run server locally with Uvicorn
-	@echo "Starting the server..."
-	cd server && uvicorn app.main:app --host 0.0.0.0 --port 8000 --reload --reload-dir app
+server/run: infra/up ## Run the local API with MongoDB and hot reload
+	@$(MAKE) server/serve
 
-.PHONY: server/test
-server/test: ## 🧪 Run server tests
-	cd server && pytest -vv
+.PHONY: server/serve
+server/serve:
+	cd server && $(UVICORN)
 
-.PHONY: server/lint
-server/lint: ## 🔍 Lint and fix server code (Ruff)
-	cd server && ruff check . --fix
+server/test: ## Run all server tests (integration needs Docker); ARGS=... passes pytest args
+	cd server && "$(VENV)/bin/pytest" -vv $(ARGS)
 
-.PHONY: server/format
-server/format: ## ✒️  Format Python code (Black)
-	cd server && black .
+server/test/unit: ## Run server unit tests (one test file per app/ file, no Docker)
+	cd server && "$(VENV)/bin/pytest" -vv tests/unit $(ARGS)
 
-.PHONY: server/clean
-server/clean: ## 🧹 Stop server, kill sidecars, and remove cache/logs
-	@echo "Cleaning Server..."
-	docker compose down
-	@pkill -f "mlx_lm server" || true
-	@pkill -f "mlx_audio.server" || true
-	rm -f sidecar.log tts-sidecar.log server.log client.log
-	find server -type d -name "__pycache__" -exec rm -rf {} +
-	find server -type d -name ".pytest_cache" -exec rm -rf {} +
+server/test/functional: ## Run server functional tests (several modules together, no Docker)
+	cd server && "$(VENV)/bin/pytest" -vv tests/functional $(ARGS)
 
-# --- CLIENT ---
+server/test/integration: ## Run server integration tests (real MongoDB, needs Docker)
+	cd server && "$(VENV)/bin/pytest" -vv tests/integration $(ARGS)
 
-.PHONY: client/setup
-client/setup: ## 📦 Install client dependencies
-	cd client && npm install
+server/lint: ## Lint and auto-fix server code (Ruff)
+	cd server && PATH="$(VENV)/bin:$$PATH" ruff check . --fix
 
-.PHONY: client/run
-client/run: ## 🌐 Run client dev server
+server/format: ## Format server code (Black)
+	cd server && "$(VENV)/bin/black" .
+
+server/clean: ## Remove server test caches
+	find server/app server/tests -type d -name "__pycache__" -prune -exec rm -rf {} +
+	rm -rf server/.pytest_cache server/.ruff_cache
+
+client/setup: ## Install locked client dependencies
+	cd client && npm ci
+
+client/run: ## Run the local Vite client at http://localhost:5173
 	cd client && npm run dev
 
-.PHONY: client/lint
-client/lint: ## 🔍 Lint and auto-fix client code
-	@echo "Running ESLint with --fix..."
-	cd client && npm run lint -- --fix
-
-.PHONY: client/test
-client/test: ## 🧪 Run client tests
+client/test: ## Run client tests
 	cd client && npm test
 
-.PHONY: client/format
-client/format: ## ✒️  Format client code (Auto-fix)
-	@echo "Formatting client code..."
+client/lint: ## Lint and auto-fix client code (ESLint)
+	cd client && npm run lint
+
+client/format: ## Format client code (Prettier)
 	cd client && npm run format
 
-.PHONY: client/clean
-client/clean: ## 🧹 Remove node_modules and build artifacts
-	@echo "Cleaning Client..."
-	rm -rf client/node_modules
-	rm -rf client/dist
-	rm -rf client/.next
+client/clean: ## Remove client dependencies and build output
+	rm -rf client/node_modules client/dist
+
+sidecar/setup: ## Install optional MLX sidecars (Apple Silicon macOS only)
+	@test "$$(uname -s)/$$(uname -m)" = Darwin/arm64 || { echo "MLX sidecars require Apple Silicon macOS." >&2; exit 1; }
+	$(PYTHON) -m venv "$(MLX_VENV)"
+	"$(MLX_VENV)/bin/pip" install -r requirements-mlx.txt
+
+sidecar/run: ## Run the optional MLX chat sidecar on port 8080 (foreground)
+	"$(MLX_VENV)/bin/mlx_lm.server" --model mlx-community/Qwen3.5-9B-MLX-4bit --host "$(MLX_HOST)"
+
+tts-sidecar/run: ## Run the optional MLX speech sidecar on port 8081 (foreground)
+	"$(MLX_VENV)/bin/mlx_audio.server" --host "$(MLX_HOST)" --port 8081
+
+hooks/install: ## Install the Git pre-commit hook after make setup
+	pre-commit install
+
+quality: ## Run all pre-commit linting and formatting hooks
+	pre-commit run --all-files
+
+format: server/format client/format ## Format server and client code
+
+clean: server/clean client/clean ## Remove test caches, client dependencies and build output

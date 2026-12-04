@@ -25,7 +25,7 @@ const WordCheckForm: FunctionComponent = () => {
   const socketRef = useRef<Socket | null>(null);
 
   useEffect(() => {
-    const socket = io("http://localhost:8000");
+    const socket = io();
     socketRef.current = socket;
 
     socket.on("word_check", (data: WordData) => {
