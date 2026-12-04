@@ -1,8 +1,8 @@
 import os
 
-from app.model.content.video_content import VideoContent
-from app.model.content.text_content import TextContent
 from app.model.content.source_content import SourceContent
+from app.model.content.text_content import TextContent
+from app.model.content.video_content import VideoContent
 from app.model.frequency.freq_enum import FileType
 
 
@@ -21,9 +21,11 @@ class FileManager:
             offset = None
             text = None
             for name in os.listdir(full_path):
-                if sub is None and name.lower().endswith(FileType.SRT):
-                    sub = name
-                elif name.lower().endswith(FileType.VTT):
+                if (
+                    sub is None
+                    and name.lower().endswith(FileType.SRT)
+                    or name.lower().endswith(FileType.VTT)
+                ):
                     sub = name
                 elif (
                     name.lower().endswith(FileType.MP4)

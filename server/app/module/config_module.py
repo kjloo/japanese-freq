@@ -1,10 +1,11 @@
-import os
-import yaml
 import importlib.resources as pkg_resources
+import os
+
+import yaml
 
 from app.module.config.anki_config import AnkiConfig
-from app.module.config.mongo_config import MongoConfig
 from app.module.config.llm_config import LLMConfig
+from app.module.config.mongo_config import MongoConfig
 from app.module.logging_module import logging
 
 
@@ -47,18 +48,17 @@ env = _get_env()
 config = _load_yaml_config(env)
 
 
-class BaseConfig(object):
+class BaseConfig:
     """
     Base configuration with default settings.
     """
 
     DEBUG = False
     TESTING = False
-    JSONIFY_PRETTYPRINT_REGULAR = True
-    JSON_SORT_KEYS = False
 
     LOG_LEVEL = "INFO"
     ANKI_SERVER_URL = AnkiConfig(config).get_server_url()
+    ANKI_FIELD_NAME = "Kanji"
     MONGO_CONFIG = MongoConfig(config)
     LLM_CONFIG = LLMConfig(config)
 
@@ -93,8 +93,6 @@ class ProductionConfig(BaseConfig):
     """
     Production-specific configuration.
     """
-
-    SECRET_KEY = os.getenv("SECRET_KEY", "production-secret-key")
 
 
 # Configuration mapping for different environments

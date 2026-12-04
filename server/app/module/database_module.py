@@ -1,39 +1,19 @@
-from flask import Flask
 from mongoengine import connect
+
 from app.module.config.mongo_config import MongoConfig
 from app.module.config_module import config
 
-mongo_config: MongoConfig = None
 
-
-def _get_mongo_config(app: Flask) -> MongoConfig:
-    """
-    Get the MongoDB configuration from the app config.
-    :return: MongoConfig instance.
-    """
-    global mongo_config
-    if mongo_config is not None:
-        return mongo_config
-    mongo_config = app.config.get("MONGO_CONFIG")
-    if not mongo_config:
-        raise ValueError("MongoDB configuration is not set in the app config.")
-    return mongo_config
-
-
-def initialize_mongo_connection(app: Flask):
+def initialize_mongo_connection():
     """
     Initialize the MongoDB connection using the provided configuration.
     """
     if config.TESTING:
         return
 
-    mongo_config = _get_mongo_config(app)
+    mongo_config = config.MONGO_CONFIG
     if not isinstance(mongo_config, MongoConfig):
-        raise TypeError(
-            "Expected MongoConfig instance, got: {}".format(type(mongo_config))
-        )
-    if not mongo_config:
-        raise ValueError("MongoDB configuration is not set in the app config.")
+        raise TypeError(f"Expected MongoConfig instance, got: {type(mongo_config)}")
     connect(
         db=mongo_config.db,
         host=mongo_config.host,

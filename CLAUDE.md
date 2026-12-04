@@ -2,7 +2,7 @@
 
 ## Project Overview
 A hybrid Python/Node.js Japanese word frequency analyzer built with:
-- **Server**: Python Flask/FastAPI backend with MeCab integration
+- **Server**: Python FastAPI backend with MeCab integration
 - **Client**: React/Vite frontend with type-safe TypeScript
 
 ## Core Components

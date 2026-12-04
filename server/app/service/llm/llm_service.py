@@ -1,5 +1,5 @@
-from app.module.logging_module import logger
 from app.gateway.llm import llm_gateway
+from app.module.logging_module import logger
 
 
 def prompt_llm(user_prompt: str, system_prompt: str, max_tokens: int) -> str:

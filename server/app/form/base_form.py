@@ -10,4 +10,3 @@ class BaseForm(ABC):
         """
         Validate the form data.
         """
-        pass

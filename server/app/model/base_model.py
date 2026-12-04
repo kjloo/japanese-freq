@@ -14,7 +14,6 @@ class BaseModel(ABC):
         """
         Convert the form data to a dictionary.
         """
-        pass
 
     @abstractmethod
     def from_dict(self, data: dict[str]):
@@ -22,11 +21,9 @@ class BaseModel(ABC):
         Populate the form data from a dictionary.
         :param data: The dictionary containing form data.
         """
-        pass
 
     @abstractmethod
     def get_key(self) -> dict[str]:
         """
         Get the key for the form data.
         """
-        pass

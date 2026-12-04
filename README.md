@@ -170,7 +170,7 @@ make run
 ```
 
 - Starts all services in the background  
-- Opens: http://localhost:5000  
+- Opens: http://localhost:8000  
 
 ---
 
@@ -267,10 +267,10 @@ make run
 
 ## Server Architecture
 
-The server is a **Flask-based Python application** with the following structure:
+The server is a **FastAPI-based Python application** with the following structure:
 
-- **Entry Point**: `server/app/main.py` initializes the Flask app and registers blueprints
-- **Blueprints** (in `server/app/routes/`):
+- **Entry Point**: `server/app/main.py` initializes the FastAPI app and registers routers
+- **Routers** (in `server/app/controller/`):
   - `admin_routes` - Administrative endpoints
   - `anki_routes` - Anki deck integration  
   - `debug_routes` - Debugging endpoints
@@ -345,7 +345,7 @@ The client is a **React/TypeScript application** built with:
 ```
 .
 ├── client/          # React/TypeScript frontend
-├── server/          # Flask/Python backend
+├── server/          # FastAPI/Python backend
 ├── input/           # Media files (SRT/MP4)
 ├── output/          # Analysis results
 ├── dictionaries/    # Language data for MeCab

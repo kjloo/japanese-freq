@@ -1,6 +1,6 @@
-from testcontainers.mongodb import MongoDbContainer
-from mongoengine import connect, disconnect
 import pytest
+from mongoengine import connect, disconnect
+from testcontainers.mongodb import MongoDbContainer
 
 
 @pytest.fixture(scope="session")

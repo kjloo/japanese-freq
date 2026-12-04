@@ -1,11 +1,11 @@
-from threading import Event
 import json
+from threading import Event
 
-from app.module.socket_module import socketio
-from app.module.logging_module import logger
 from app.module.dictionary_module import ignore_list, ignore_list_file
-from app.service.anki import anki_service
+from app.module.logging_module import logger
+from app.module.socket_module import socketio
 from app.repository.word.word_repository import word_repository
+from app.service.anki import anki_service
 
 
 def get_ignore_list() -> set[str]:

@@ -1,0 +1,151 @@
+# Japanese Freq API Specification
+
+## Overview
+The Japanese Freq API is a FastAPI-based service for analyzing Japanese word
+frequency in subtitle/text sources, with Anki integration and LLM chat support.
+Real-time progress and interactive word checks are delivered over Socket.IO
+(python-socketio ASGI), mounted on the same port as the REST API.
+
+## Purpose
+Expose an HTTP API + Socket.IO channel for the React client to list input
+sources, run frequency analysis, manage the ignore list, stream video with
+styled subtitles, sync/manage Anki decks and card configs, and chat with the
+configured LLM provider.
+
+## Base URL
+`http://localhost:8000`
+
+## Conventions
+- REST routes are prefixed with `/api`.
+- All responses are JSON; errors use `{"error": "<message>"}`.
+- Route tags group endpoints in the OpenAPI docs at `/docs`.
+- Controllers live in `app/controller/` and are registered via
+  `register_all_blueprints()` in `app/module/app_module.py`.
+- Request bodies are validated by form classes under `app/form/`.
+- Objects implementing `to_dict()` serialize via `CustomJSONEncoder` /
+  `CustomJSONResponse`.
+- The server is run by uvicorn (`uvicorn app.main:app`); `app` is a
+  `socketio.ASGIApp` wrapping the FastAPI app so `/socket.io/` is served by
+  python-socketio and all other traffic falls through to FastAPI.
+- In the Docker image the built client is served from `/` and `/assets`.
+
+## Endpoints
+
+### GET /health
+Health check.
+
+- **Response**: `{"status": "healthy"}`
+- **Status**: `200 OK`
+
+### GET /
+Serves the built client's `index.html` (Docker image only; dev uses the Vite
+server on `:5173`).
+
+### GET /api/io/inputs
+Lists the names of all input sources found under `input/`.
+
+- **Response**: `{"inputs": string[]}`
+
+### POST /api/frequency/process
+Starts frequency analysis over the selected inputs on a background thread.
+Progress is emitted on the `progress` socket event.
+
+- **Body**: `{"inputs": string[], "word_check": bool, "freq_min": int, "requires_definition": bool, "min_word_length": int}`
+- **Response**: `{"status": "started"}`
+
+### GET /api/word/ignore-list/export → POST
+Exports the ignore list to `.ignorelist.json`.
+
+- **Response**: `{"ignore_list": string[]}`
+
+### POST /api/word/ignore-list/sync
+Syncs the ignore list with words pulled from an Anki deck field.
+
+- **Body**: `{"deck_id": int, "field_name": string}`
+- **Response**: `{"ignore_list": string[]}`
+
+### GET /api/anki/decks
+- **Response**: `{"decks": {<deck_name>: <deck_id>}}`
+
+### GET /api/anki/models
+- **Response**: `{"models": {<model_name>: <model_id>}}`
+
+### GET /api/anki/models/{model_id}/fields
+- **Response**: `{"fields": string[]}`
+
+### GET /api/anki/decks/{deck_id}/cards
+Returns the configured field value (default `Kanji`) for every card in a deck.
+
+- **Response**: `{"cards": string[]}`
+
+### POST /api/anki/decks/{deck_id}/cards
+Creates a card in the deck via AnkiConnect.
+
+- **Body**: `{"deck_name": string, "model_name": string, "settings": {<field>: <key>}}`
+- **Response**: `{"note": <note_id>}`
+
+### GET /api/anki/configs/fields
+Field names available on `AnkiValues` for card creation.
+
+- **Response**: `{"fields": string[]}`
+
+### GET /api/anki/configs
+All saved Anki card configurations.
+
+- **Response**: `{"configs": AnkiSettings[]}`
+
+### GET /api/anki/configs/{config_id}
+- **Response**: `{"config": AnkiSettings}` or `404 {"error": "Configuration not found"}`
+
+### POST /api/anki/configs
+Creates or updates an Anki card configuration.
+
+- **Body**: `{"name": string, "deck_id": int, "deck_name": string, "model_id": int, "model_name": string, "settings": {...}, "id": string?}`
+- **Response**: `{"message": "Anki configuration saved successfully."}`
+
+### GET /api/video/stream/{source}
+Streams the video for a named input source. Supports HTTP `Range` requests
+(`206 Partial Content`) for seeking.
+
+### POST /api/video/subtitles/{source}
+Returns styled subtitles plus the frequency analysis for a video source.
+Word check is always disabled for this endpoint.
+
+- **Body**: same shape as `/api/frequency/process`
+- **Response**: `{"content": {<word>: {"frequency": int, "definition": object|false, "content": JapaneseContent[]}}, "subtitles": string[]}`
+
+### POST /api/llm/generate
+Generates text from the configured LLM provider (MLX sidecar or OpenRouter).
+
+- **Body**: `{"prompt": string, "system_prompt"?: string, "max_tokens"?: int}`
+- **Response**: `{"response": string}`, `400` on validation failure, `500` on provider failure
+
+### GET /api/llm/status
+- **Response**: `{"provider": string, "available": bool, "config": {"temperature": float, "max_tokens": int, "timeout": int}}`
+
+### GET /api/debug/serde
+Debug endpoint returning a serialized sample object.
+
+### GET /api/debug/fail
+Debug endpoint that raises `ValueError` → `400`.
+
+## Socket.IO events (`/socket.io/`)
+
+| Event | Direction | Payload | Purpose |
+|-------|-----------|---------|---------|
+| `progress` | server → client | `{"progress": float}` | Percent complete during `/api/frequency/process` |
+| `word_check` | server → client | `{"word": string, "frequency": int, "definition": object}` | Ask the user whether they know a word |
+| `word_response` | client → server | `{"word": string, "answer": bool}` | User's answer; `true` adds the word to the ignore list |
+| `word_check_complete` | server → client | `{}` | Word check phase finished |
+
+## Error mapping
+| Exception | Status | Body |
+|-----------|--------|------|
+| `KeyError`, `ValueError`, `TypeError` | 400 | `{"error": str(e)}` |
+| `PermissionError` | 403 | `{"error": "Forbidden"}` |
+| `FileNotFoundError`, `NotImplementedError` | 404 | `{"error": "Resource not found"}` |
+| `RuntimeError` | 409 | `{"error": "Conflict: ..."}` |
+| `OSError` | 415 | `{"error": "Unsupported media operation"}` |
+| `AttributeError`, `RequestValidationError` | 422 | `{"error": "Unprocessable entity..."}` |
+| `HTTPException` | raised code | `{"error": detail}` |
+| `Exception` | 500 | `{"error": "Internal server error: ..."}` |

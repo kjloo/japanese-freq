@@ -1,9 +1,10 @@
-from typing import Generator
+from collections.abc import Generator
+
 from fugashi.fugashi import UnidicNode
 
-from app.module.dictionary_module import wakati, IGNORE_POS
-from app.service import word_service
+from app.module.dictionary_module import IGNORE_POS, wakati
 from app.module.logging_module import logger
+from app.service import word_service
 
 
 def style_subtitles(subtitles: list[str]) -> list[str]:

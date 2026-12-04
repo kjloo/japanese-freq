@@ -17,7 +17,6 @@ class LLMProvider(ABC):
         :param max_tokens: Maximum tokens to generate.
         :return: Generated text or None if failed.
         """
-        pass
 
     @abstractmethod
     def is_loaded(self) -> bool:
@@ -26,7 +25,6 @@ class LLMProvider(ABC):
 
         :return: True if the provider is available, False otherwise.
         """
-        pass
 
     @abstractmethod
     def get_provider_name(self) -> str:
@@ -35,4 +33,3 @@ class LLMProvider(ABC):
 
         :return: Provider name (e.g., "mlx", "openrouter").
         """
-        pass

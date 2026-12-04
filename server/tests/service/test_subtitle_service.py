@@ -1,7 +1,8 @@
 from unittest import mock
+
 import pytest
 
-from test.fixture.mongo_fixture import mongo_test
+from tests.fixture.mongo_fixture import mongo_test
 
 
 @pytest.mark.usefixtures("mongo_test")

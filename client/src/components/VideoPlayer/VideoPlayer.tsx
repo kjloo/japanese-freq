@@ -79,10 +79,10 @@ const VideoPlayer: FunctionComponent<VideoPlayerProps> = ({
 
   useEffect(() => {
     // Construct the video URL from the API endpoint
-    const apiUrl = `http://localhost:5000/api/video/stream/${source}`;
+    const apiUrl = `http://localhost:8000/api/video/stream/${source}`;
     setVideoUrl(apiUrl);
 
-    const subtitleApiUrl = `http://localhost:5000/api/video/subtitles/${source}`;
+    const subtitleApiUrl = `http://localhost:8000/api/video/subtitles/${source}`;
     setSubtitleUrl(subtitleApiUrl);
   }, [source]);
 

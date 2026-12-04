@@ -1,10 +1,10 @@
-from app.module.app_module import app
-from app.module.logging_module import logger
 from app.gateway.llm.mlx_provider import MLXProvider
 from app.gateway.llm.openrouter_provider import OpenRouterProvider
+from app.module.config_module import config
+from app.module.logging_module import logger
 
 # LLM configuration and provider
-llm_config = app.config["LLM_CONFIG"]
+llm_config = config.LLM_CONFIG
 
 
 def _create_llm_provider():

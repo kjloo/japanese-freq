@@ -1,7 +1,7 @@
 import requests
 
-from app.module.logging_module import logger
 from app.gateway.llm.llm_provider import LLMProvider
+from app.module.logging_module import logger
 
 
 class MLXProvider(LLMProvider):
