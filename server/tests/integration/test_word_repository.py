@@ -1,7 +1,8 @@
+"""Integration tests for the word repository against a real MongoDB (Docker)."""
+
 import pytest
 
 from app.model.word.word_list import WordList
-from tests.fixture.mongo_fixture import mongo_test
 
 
 @pytest.fixture(autouse=True)

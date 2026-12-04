@@ -1,3 +1,5 @@
+"""MongoDB test container shared by integration tests (requires Docker)."""
+
 import pytest
 from mongoengine import connect, disconnect
 from testcontainers.mongodb import MongoDbContainer

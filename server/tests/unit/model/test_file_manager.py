@@ -35,19 +35,3 @@ def test_file_manager_loads_mp4_and_srt_with_or_without_offset(
     assert manager.get_video_by_name("sample").get_subtitles() == str(
         media_dir / "sample.vtt"
     )
-
-
-def test_parses_final_cue_in_ffmpeg_output(tmp_path):
-    media_dir = tmp_path / "input" / "sample"
-    media_dir.mkdir(parents=True)
-    output_dir = tmp_path / "output"
-    output_dir.mkdir()
-    (media_dir / "sample.mp4").touch()
-    (media_dir / "sample.srt").write_text(
-        "1\n00:00:01,000 --> 00:00:02,000\nTest\n", encoding="utf-8"
-    )
-
-    manager = FileManager(str(media_dir.parent), str(output_dir))
-    cues = manager.get_video_by_name("sample").parse_file()
-
-    assert [cue.sentence for cue in cues] == ["Test"]

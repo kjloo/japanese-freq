@@ -1,4 +1,4 @@
-"""Unit tests for the language API routes."""
+"""Functional tests for the language API: route -> LanguageService."""
 
 
 def test_get_supported_languages(client):
