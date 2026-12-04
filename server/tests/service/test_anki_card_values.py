@@ -2,9 +2,9 @@ from unittest.mock import Mock
 
 from app.gateway.anki.anki_card_request import AnkiCardRequest
 from app.model.anki.anki_values import AnkiValues
-from app.model.dictionary import ShortDef
-from app.model.frequency.word_freq import WordEntry
+from app.model.frequency.word_entry import WordEntry
 from app.model.japanese_content import JapaneseContent
+from app.model.short_def import ShortDef
 from app.service.anki import anki_service
 
 

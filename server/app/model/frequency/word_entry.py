@@ -1,7 +1,7 @@
 from dataclasses import dataclass, field
 
-from app.model.dictionary import ShortDef
 from app.model.japanese_content import JapaneseContent
+from app.model.short_def import ShortDef
 
 
 @dataclass

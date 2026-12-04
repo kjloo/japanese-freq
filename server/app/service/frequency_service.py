@@ -1,6 +1,6 @@
 from app.form.frequency.process_settings import ProcessSettings
 from app.model.content.source_content import SourceContent
-from app.model.frequency.word_freq import WordEntry
+from app.model.frequency.word_entry import WordEntry
 from app.model.japanese_content import JapaneseContent
 from app.model.progress import Progress
 from app.module.dictionary_module import dictionary

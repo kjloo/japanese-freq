@@ -1,12 +1,11 @@
 import os
 import re
-from typing import TypedDict
 
 from starlette.responses import Response, StreamingResponse
 
 from app.form.frequency.process_settings import ProcessSettings
+from app.model.content.subtitle_response import SubtitleResponse
 from app.model.content.video_content import VideoContent
-from app.model.frequency.word_freq import WordEntry
 from app.module.file_module import file_manager
 from app.service import frequency_service, subtitle_service
 
@@ -75,11 +74,6 @@ def generate(source: str, range_header: str | None) -> Response:
             "Content-Length": str(os.path.getsize(video_path)),
         },
     )
-
-
-class SubtitleResponse(TypedDict):
-    content: dict[str, WordEntry]
-    subtitles: list[str]
 
 
 def generate_subtitles(

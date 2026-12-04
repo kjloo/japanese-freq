@@ -4,9 +4,9 @@ from unittest.mock import Mock, call
 from app.form.frequency.process_settings import ProcessSettings
 from app.model.content.text_content import TextContent
 from app.model.content.video_content import VideoContent
-from app.model.dictionary import ShortDef
-from app.model.frequency.word_freq import WordEntry
+from app.model.frequency.word_entry import WordEntry
 from app.model.japanese_content import JapaneseContent
+from app.model.short_def import ShortDef
 from app.service import frequency_service, word_service
 
 

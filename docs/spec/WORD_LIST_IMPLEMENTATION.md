@@ -31,7 +31,7 @@ class WordList(Document):
   - `short_lookup(word)` - Returns simplified definition with kanji, hiragana, and romaji
 
 ### Word Frequency Model: `WordEntry`
-**File**: [server/app/model/frequency/word_freq.py](server/app/model/frequency/word_freq.py)
+**File**: [server/app/model/frequency/word_entry.py](../../server/app/model/frequency/word_entry.py)
 
 - Stores the word, its optional `ShortDef`, and a `JapaneseContent` reference
   for each occurrence. Frequency is the number of occurrences.
@@ -467,5 +467,5 @@ MongoDB: word_list collection
 | Anki Gateway | `server/app/gateway/anki/anki_gateway.py` |
 | Process Settings | `server/app/form/frequency/process_settings.py` |
 | Database Module | `server/app/module/database_module.py` |
-| Word Frequency Model | `server/app/model/frequency/word_freq.py` |
+| Word Frequency Model | `server/app/model/frequency/word_entry.py` |
 | Anki Values Model | `server/app/model/anki/anki_values.py` |

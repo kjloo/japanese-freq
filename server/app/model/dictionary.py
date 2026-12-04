@@ -4,6 +4,8 @@ import zipfile
 
 import cutlet
 
+from app.model.short_def import ShortDef
+
 katsu: cutlet.Cutlet = None
 
 
@@ -16,22 +18,6 @@ def _get_katsu():
         dict_dir = os.path.join("dictionaries", "unidic")
         katsu = cutlet.Cutlet(mecab_args=f"-r /dev/null -d {dict_dir}")
     return katsu
-
-
-class ShortDef:
-    def __init__(self, definition: str, kanji: str, hiragana: str, romaji: str):
-        self.definition = definition
-        self.kanji = kanji
-        self.hiragana = hiragana
-        self.romaji = romaji
-
-    def to_dict(self):
-        return {
-            "definition": self.definition,
-            "kanji": self.kanji,
-            "hiragana": self.hiragana,
-            "romaji": self.romaji,
-        }
 
 
 class Dictionary:

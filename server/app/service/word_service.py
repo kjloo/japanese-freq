@@ -1,7 +1,7 @@
 import json
 from threading import Event
 
-from app.model.frequency.word_freq import WordEntry
+from app.model.frequency.word_entry import WordEntry
 from app.module.dictionary_module import ignore_list, ignore_list_file
 from app.module.logging_module import logger
 from app.module.socket_module import socketio

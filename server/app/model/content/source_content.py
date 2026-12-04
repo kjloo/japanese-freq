@@ -2,7 +2,7 @@ import os
 from abc import abstractmethod
 from collections.abc import Iterable
 
-from app.model.frequency.word_freq import WordEntry
+from app.model.frequency.word_entry import WordEntry
 from app.model.japanese_content import JapaneseContent
 
 
