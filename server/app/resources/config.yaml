@@ -21,3 +21,9 @@ llm:
   temperature: 0.7
   max_tokens: 2000
   timeout: 120
+tts:
+  # mlx-audio sidecar server (mlx_audio.server)
+  server_url: "http://localhost:8081/v1"
+  clone_model: "mlx-community/Qwen3-TTS-12Hz-1.7B-Base-8bit"
+  design_model: "mlx-community/Qwen3-TTS-12Hz-1.7B-VoiceDesign-bf16"
+  timeout: 300

@@ -49,7 +49,7 @@ def _load_ignore_list() -> set[str]:
         ignore_list = set(word_repository.get_words())
         if ignore_list:
             return ignore_list
-    except Exception as e:
+    except Exception as e:  # noqa: BLE001
         logger.warning(f"Ignore list unavailable from MongoDB: {e}")
 
     if os.path.isfile(ignore_list_file):

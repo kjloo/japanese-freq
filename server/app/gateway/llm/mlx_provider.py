@@ -71,7 +71,7 @@ class MLXProvider(LLMProvider):
             logger.error(f"❌ MLX Server returned unexpected structure: {data}")
             return None
 
-        except Exception as e:
+        except requests.RequestException as e:
             logger.error(f"❌ MLX Server Error: {type(e).__name__} - {e}")
             return None
 
@@ -84,7 +84,7 @@ class MLXProvider(LLMProvider):
         try:
             response = requests.get(f"{self.base_url}/models", timeout=2)
             return response.status_code == 200
-        except Exception:
+        except requests.RequestException:
             return False
 
     def get_provider_name(self) -> str:

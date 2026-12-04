@@ -26,17 +26,26 @@ build: ## 🐳 Build docker containers
 	docker compose build
 
 .PHONY: dev
-dev: build ## 🚀 Start full stack in dev mode (attached)
-	open http://localhost:8000
-	docker compose up japanese-freq
+dev: ## 🚀 Start full stack locally in dev mode (attached, hot reload)
+	@(sleep 3 && open http://localhost:5173) &
+	@$(MAKE) -j2 server/run client/run
 
 .PHONY: run
-run: ## 🏃 Run full stack in background
-	docker compose up -d
-	open http://localhost:8000
+run: infra/up ## 🏃 Run full stack locally in background
+	@echo "Starting the server in background (logs: server.log)..."
+	@((cd server && nohup uvicorn app.main:app --host 0.0.0.0 --port 8000 --reload --reload-dir app > ../server.log 2>&1 < /dev/null) &)
+	@echo "Starting the client in background (logs: client.log)..."
+	@((cd client && nohup npm run dev > ../client.log 2>&1 < /dev/null) &)
+	@sleep 3
+	open http://localhost:5173
 
 .PHONY: stop
 stop: ## 🛑 Stop all services
+	@echo "Stopping services..."
+	@lsof -ti:8000 | xargs kill 2>/dev/null || true
+	@lsof -ti:5173 | xargs kill 2>/dev/null || true
+	@pkill -f "mlx_lm server" || true
+	@pkill -f "mlx_audio.server" || true
 	docker compose down
 
 .PHONY: format
@@ -54,6 +63,11 @@ server/setup: ## 🐍 Setup server directories and requirements
 	if [ -d input ]; then rsync -a input/ server/input/; fi
 	if [ -d output ]; then rsync -a output/ server/output/; fi
 	rsync -a dictionaries/ server/dictionaries/
+	@if command -v brew >/dev/null 2>&1; then \
+		brew list ffmpeg >/dev/null 2>&1 || brew install ffmpeg; \
+	else \
+		echo "⚠️ Homebrew not found. Please ensure 'ffmpeg' is installed manually for audio encoding."; \
+	fi
 	pip install -r requirements.txt
 
 .PHONY: sidecar/run
@@ -63,8 +77,15 @@ sidecar/run: ## 🤖 Start the MLX-LM sidecar server (Qwen 3.5 9B)
 	@echo "🚀 Starting Qwen3.5 9B on Metal GPU..."
 	@((nohup mlx_lm server --model mlx-community/Qwen3.5-9B-MLX-4bit --host 0.0.0.0 > sidecar.log 2>&1 < /dev/null) &)
 
-.PHONY: server/run
-server/run: ## ⚡ Run server locally with Uvicorn
+.PHONY: tts-sidecar/run
+tts-sidecar/run: ## 🔊 Start the mlx-audio TTS sidecar server (:8081)
+	@echo "Checking if mlx-audio is installed..."
+	@pip show mlx-audio > /dev/null || pip install mlx-audio
+	@echo "🚀 Starting mlx-audio TTS server on port 8081..."
+	@((nohup mlx_audio.server --host 0.0.0.0 --port 8081 > tts-sidecar.log 2>&1 < /dev/null) &)
+
+.PHONY: infra/up
+infra/up: ## 🔌 Start MongoDB + MLX sidecars (LLM :8080, TTS :8081)
 	docker compose up mongodb -d
 	@echo "Waiting for MongoDB to be ready..."
 	@until [ "$$(docker inspect --format='{{.State.Health.Status}}' mongodb)" = "healthy" ]; do \
@@ -72,14 +93,27 @@ server/run: ## ⚡ Run server locally with Uvicorn
 	done
 	@echo "Checking for MLX Sidecar..."
 	@if ! curl -s http://localhost:8080/v1/models > /dev/null; then \
-		echo "Sidecar not detected. Launching..."; \
+		echo "LLM sidecar not detected. Launching..."; \
 		$(MAKE) sidecar/run; \
 		echo "Waiting for MLX to load..."; \
 		while ! curl -s http://localhost:8080/v1/models > /dev/null; do \
 			sleep 5; \
 		done; \
 	fi
-	@echo "All systems green. Starting the server..."
+	@echo "Checking for MLX-Audio TTS Sidecar..."
+	@if ! curl -s http://localhost:8081/v1/models > /dev/null; then \
+		echo "TTS sidecar not detected. Launching..."; \
+		$(MAKE) tts-sidecar/run; \
+		echo "Waiting for mlx-audio to load..."; \
+		while ! curl -s http://localhost:8081/v1/models > /dev/null; do \
+			sleep 5; \
+		done; \
+	fi
+	@echo "All systems green."
+
+.PHONY: server/run
+server/run: infra/up ## ⚡ Run server locally with Uvicorn
+	@echo "Starting the server..."
 	cd server && uvicorn app.main:app --host 0.0.0.0 --port 8000 --reload --reload-dir app
 
 .PHONY: server/test
@@ -95,11 +129,12 @@ server/format: ## ✒️  Format Python code (Black)
 	cd server && black .
 
 .PHONY: server/clean
-server/clean: ## 🧹 Stop server, kill sidecar, and remove cache/logs
+server/clean: ## 🧹 Stop server, kill sidecars, and remove cache/logs
 	@echo "Cleaning Server..."
 	docker compose down
 	@pkill -f "mlx_lm server" || true
-	rm -f sidecar.log
+	@pkill -f "mlx_audio.server" || true
+	rm -f sidecar.log tts-sidecar.log server.log client.log
 	find server -type d -name "__pycache__" -exec rm -rf {} +
 	find server -type d -name ".pytest_cache" -exec rm -rf {} +
 

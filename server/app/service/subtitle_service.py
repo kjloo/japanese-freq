@@ -12,12 +12,7 @@ def style_subtitles(subtitles: list[str]) -> list[str]:
     block = []
 
     for line in subtitles:
-        if (
-            not line.strip()
-            or line.startswith("WEBVTT")
-            or line.startswith("Kind:")
-            or line.startswith("Language:")
-        ):
+        if not line.strip() or line.startswith(("WEBVTT", "Kind:", "Language:")):
             styled_subtitles.append(line)
             continue
 
@@ -57,14 +52,11 @@ def get_base_words(sentence: str) -> Generator[str, None, None]:
 
 
 def _get_subtitle_words(sentence: str) -> Generator[UnidicNode, None, None]:
-    for word_content in wakati(sentence):
-        yield word_content
+    yield from wakati(sentence)
 
 
 def _filter_word(word_content: UnidicNode) -> bool:
     ignore_list: set[str] = word_service.get_ignore_list()
     if word_content.feature.orthBase in ignore_list:
         return True
-    if word_content.feature.pos1 in IGNORE_POS:
-        return True
-    return False
+    return word_content.feature.pos1 in IGNORE_POS

@@ -4,7 +4,12 @@ Timestamp = namedtuple("Timestamp", ["start_time", "end_time"])
 
 
 class JapaneseContent:
-    def __init__(self, sentence: str, timestamp: Timestamp = None, audio: str = None):
+    def __init__(
+        self,
+        sentence: str,
+        timestamp: Timestamp | None = None,
+        audio: str | None = None,
+    ):
         self.sentence = sentence
         self.timestamp = (
             Timestamp(

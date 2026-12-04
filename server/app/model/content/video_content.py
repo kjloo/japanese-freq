@@ -44,7 +44,7 @@ class VideoContent(SourceContent):
                 jc = JapaneseContent(
                     "".join(build_sentence),
                     timestamp,
-                    os.path.join(self.output_dir, "%s_%d" % (self.get_name(), counter)),
+                    os.path.join(self.output_dir, f"{self.get_name()}_{counter}"),
                 )
                 counter += 1
                 content.append(jc)
@@ -151,10 +151,8 @@ class VideoDownloader:
     def extract(self, start_time: str, end_time: str, output_file: str) -> str:
         try:
             final_output_file = output_file + ".mp3"
-            print(
-                f"Create {final_output_file} Start: {
-                  start_time} End: {end_time}"
-            )
+            print(f"Create {final_output_file} Start: {
+                  start_time} End: {end_time}")
             if os.path.exists(final_output_file):
                 return final_output_file
             (

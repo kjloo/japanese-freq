@@ -30,10 +30,10 @@ class SocketModule:
             self.server.emit(event, data, **kwargs), self._loop
         )
 
-    def on_event(self, event: str, handler=None, namespace: str = None):
+    def on_event(self, event: str, handler=None, namespace: str | None = None):
         return self.server.on_event(event, handler, namespace)
 
-    def on(self, event: str, handler=None, namespace: str = None):
+    def on(self, event: str, handler=None, namespace: str | None = None):
         return self.server.on(event, handler, namespace)
 
 

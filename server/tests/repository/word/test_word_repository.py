@@ -22,9 +22,13 @@ def test_add_words():
 
     more_words = ["banana", "date", "fig"]
     updated_word_list = word_repository.add_words(more_words)
-    assert set(updated_word_list.words) == set(
-        ["apple", "banana", "cherry", "date", "fig"]
-    )
+    assert set(updated_word_list.words) == {
+        "apple",
+        "banana",
+        "cherry",
+        "date",
+        "fig",
+    }
 
 
 @pytest.mark.usefixtures("mongo_test")
@@ -54,8 +58,8 @@ def test_remove_word():
     word_repository.add_words(words)
 
     current_words = word_repository.remove_word("banana")
-    assert set(current_words.words) == set(["apple", "cherry"])
+    assert set(current_words.words) == {"apple", "cherry"}
 
     # Removing a non-existent word should not raise an error
     current_words = word_repository.remove_word("date")
-    assert set(current_words.words) == set(["apple", "cherry"])
+    assert set(current_words.words) == {"apple", "cherry"}

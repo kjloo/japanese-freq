@@ -1,4 +1,4 @@
-from typing import override
+from typing import ClassVar, override
 
 from app.form.base_form import BaseForm
 from app.gateway.anki.anki_card_request import AnkiCardRequest
@@ -9,7 +9,7 @@ class AnkiCardForm(BaseForm):
     deck_id: int = None
     deck_name: str = ""
     model_name: str = ""
-    settings: dict[str, str] = {}
+    settings: ClassVar[dict[str, str]] = {}
 
     def __init__(self, deck_id: int, json_data: dict[str]):
         self.deck_id = deck_id

@@ -20,6 +20,10 @@ from app.module.socket_module import socketio
 STATIC_DIR = Path("/app/static")
 INDEX_FILE = STATIC_DIR / "index.html"
 
+# Generated TTS audio (server/output locally, /server/output in Docker)
+OUTPUT_DIR = Path(__file__).resolve().parents[2] / "output"
+OUTPUT_DIR.mkdir(parents=True, exist_ok=True)
+
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
@@ -156,9 +160,12 @@ initialize_mongo_connection()
 def register_all_blueprints(app: FastAPI):
     from app.controller.admin_controller import admin_routes
     from app.controller.anki_controller import anki_routes
+    from app.controller.dataset_controller import dataset_routes
     from app.controller.debug_controller import debug_routes
     from app.controller.frequency_controller import frequency_routes
+    from app.controller.generate_controller import generate_routes
     from app.controller.io_controller import io_routes
+    from app.controller.language_controller import language_routes
     from app.controller.llm_controller import llm_routes
     from app.controller.video_controller import video_routes
     from app.controller.word_controller import word_routes
@@ -166,9 +173,12 @@ def register_all_blueprints(app: FastAPI):
     routers = [
         admin_routes,
         anki_routes,
+        dataset_routes,
         debug_routes,
         frequency_routes,
+        generate_routes,
         io_routes,
+        language_routes,
         llm_routes,
         word_routes,
         video_routes,
@@ -176,6 +186,9 @@ def register_all_blueprints(app: FastAPI):
     # Register all routers
     for router in routers:
         app.include_router(router)
+
+    # Serve generated MP3s so the client can play and download them.
+    app.mount("/api/output", StaticFiles(directory=OUTPUT_DIR), name="output")
 
     # Serve the built client (available in the Docker image)
     if (STATIC_DIR / "assets").is_dir():
