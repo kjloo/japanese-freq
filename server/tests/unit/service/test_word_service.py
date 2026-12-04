@@ -2,6 +2,9 @@ import asyncio
 from queue import Queue
 from unittest.mock import Mock
 
+from app.model.frequency.word_entry import WordEntry
+from app.model.japanese_content import JapaneseContent
+from app.model.short_def import ShortDef
 from app.service import word_service
 
 
@@ -9,9 +12,12 @@ def test_ask_user_keeps_unknown_words_and_ignores_known_words(monkeypatch):
     socket = word_service.socketio
     update_ignore_list = Mock()
     monkeypatch.setattr(word_service, "_update_ignore_list", update_ignore_list)
+    cat = ShortDef("cat", "猫", "ねこ", "neko")
+    dog = ShortDef("dog", "犬", "いぬ", "inu")
+    dog_entry = WordEntry("犬", dog, [JapaneseContent("犬。")] * 2)
     content = {
-        "猫": {"frequency": 3, "definition": {"definition": "cat"}},
-        "犬": {"frequency": 2, "definition": {"definition": "dog"}},
+        "猫": WordEntry("猫", cat, [JapaneseContent("猫。")] * 3),
+        "犬": dog_entry,
     }
     prompts = []
 
@@ -41,12 +47,10 @@ def test_ask_user_keeps_unknown_words_and_ignores_known_words(monkeypatch):
 
     monkeypatch.setattr(word_service, "Queue", NonBlockingQueue)
 
-    assert word_service.ask_user(content, "client-sid") == {
-        "犬": {"frequency": 2, "definition": {"definition": "dog"}}
-    }
+    assert word_service.ask_user(content, "client-sid") == {"犬": dog_entry}
     assert prompts == [
-        {"word": "猫", "frequency": 3, "definition": {"definition": "cat"}},
-        {"word": "犬", "frequency": 2, "definition": {"definition": "dog"}},
+        {"word": "猫", "frequency": 3, "definition": cat.to_dict()},
+        {"word": "犬", "frequency": 2, "definition": dog.to_dict()},
     ]
     send_response("client-sid", "unprompted", True)
     update_ignore_list.assert_called_once_with(["猫"])

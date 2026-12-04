@@ -28,7 +28,7 @@ def get_subtitles(source: str, payload: dict | None = None) -> Response:
     if not payload:
         raise HTTPException(400, "Invalid request: JSON body is required")
 
-    process_settings = ProcessSettings.from_json(payload).with_word_check(False)
+    process_settings = ProcessSettings.from_json(payload)
 
     # Generate subtitles using the video_service
     subtitles = video_service.generate_subtitles(source, process_settings)

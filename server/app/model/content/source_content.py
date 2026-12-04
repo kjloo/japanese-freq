@@ -1,6 +1,8 @@
 import os
 from abc import abstractmethod
+from collections.abc import Iterable
 
+from app.model.frequency.word_entry import WordEntry
 from app.model.japanese_content import JapaneseContent
 
 
@@ -22,6 +24,5 @@ class SourceContent:
     def parse_file(self) -> list[JapaneseContent]:
         pass
 
-    @abstractmethod
-    def download_media(self, content_dict: dict) -> dict:
+    def download_media(self, entries: Iterable[WordEntry]) -> None:
         pass

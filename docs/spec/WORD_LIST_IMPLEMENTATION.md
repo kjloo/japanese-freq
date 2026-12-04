@@ -8,7 +8,7 @@ The word list/dictionary system manages Japanese words across multiple sources (
 ## 1. Data Storage & Database Models
 
 ### Primary Model: `WordList`
-**File**: [server/app/model/word/word_list.py](server/app/model/word/word_list.py)
+**File**: [server/app/model/word/word_list.py](../../server/app/model/word/word_list.py)
 
 ```python
 class WordList(Document):
@@ -22,7 +22,7 @@ class WordList(Document):
 - **Framework**: MongoEngine for ORM
 
 ### Dictionary Model: `Dictionary`
-**File**: [server/app/model/dictionary.py](server/app/model/dictionary.py)
+**File**: [server/app/model/dictionary.py](../../server/app/model/dictionary.py)
 
 - **Purpose**: Loads and manages Japanese-to-English dictionary definitions
 - **Source**: JMDict dictionary (ZIP format: `jmdict_english.zip`)
@@ -30,34 +30,28 @@ class WordList(Document):
 - **Lookup Methods**:
   - `short_lookup(word)` - Returns simplified definition with kanji, hiragana, and romaji
 
-### Word Frequency Model: `WordFreq`
-**File**: [server/app/model/frequency/word_freq.py](server/app/model/frequency/word_freq.py)
+### Word Frequency Model: `WordEntry`
+**File**: [server/app/model/frequency/word_entry.py](../../server/app/model/frequency/word_entry.py)
 
-```python
-class WordFreq:
-    freq: int          # Occurrence count
-    defition: str      # Definition
-    content: list[str] # Associated content
-
-class WordFreqDict:
-    word_freq_dict: dict[str, WordFreq]
-```
-
-- **Purpose**: Tracks word frequency during content analysis
-- **Used in**: Word processing pipeline for filtering and ranking words
+- Stores the word, its optional `ShortDef`, and a `JapaneseContent` reference
+  for each occurrence. Frequency is the number of occurrences.
+- Ranked entries are keyed by word. Socket prompts serialize summaries,
+  video subtitle responses include `content`, and JSON exports use `sentences`.
 
 ### Anki Card Values Model
-**File**: [server/app/model/anki/anki_values.py](server/app/model/anki/anki_values.py)
+**File**: [server/app/model/anki/anki_values.py](../../server/app/model/anki/anki_values.py)
 
 - **Fields**: audio, conjugation, definition, hiragana, kanji, part_of_speech, pitch_accent, romaji, sentence, sentence_audio, translation
 - **Purpose**: Holds data for creating Anki cards from processed words
+- `AnkiValues.from_word_entry()` maps a word and optional selected sentence to
+  typed card values without changing the card endpoint payload.
 
 ---
 
 ## 2. Repository Pattern for Data Access
 
 ### WordRepository
-**File**: [server/app/repository/word/word_repository.py](server/app/repository/word/word_repository.py)
+**File**: [server/app/repository/word/word_repository.py](../../server/app/repository/word/word_repository.py)
 
 Manages CRUD operations on the `WordList` collection:
 
@@ -81,7 +75,7 @@ class WordRepository:
 
 ## 3. Word Service - Business Logic
 
-**File**: [server/app/service/word_service.py](server/app/service/word_service.py)
+**File**: [server/app/service/word_service.py](../../server/app/service/word_service.py)
 
 ### Main Functions:
 
@@ -101,10 +95,10 @@ class WordRepository:
 
 #### `export_to_file() -> list[str]`
 - Writes the ignore list to a JSON file (`.ignorelist.json`)
-- Enables offline backup and git tracking
+- Enables offline backup; the exported file is ignored by Git.
 
-#### `ask_user(content: dict) -> dict`
-- Interactive SocketIO-based user prompt
+#### `ask_user(entries: dict[str, WordEntry], sid: str) -> dict[str, WordEntry]`
+- Sends Socket.IO prompts to the requesting session and accepts its response for the current word
 - User indicates if they know each word
 - Known words are added to ignore list
 - Unknown words remain in the content dictionary
@@ -118,7 +112,7 @@ class WordRepository:
 
 ## 4. Dictionary Module - Configuration & Initialization
 
-**File**: [server/app/module/dictionary_module.py](server/app/module/dictionary_module.py)
+**File**: [server/app/module/dictionary_module.py](../../server/app/module/dictionary_module.py)
 
 ```python
 wakati = _get_tagger()          # MeCab tagger for word segmentation
@@ -140,7 +134,7 @@ IGNORE_POS = ["助動詞", "補助記号", "助詞"]  # Parts of speech to exclu
 ## 5. Word Processing & Extraction
 
 ### Subtitle Service
-**File**: [server/app/service/subtitle_service.py](server/app/service/subtitle_service.py)
+**File**: [server/app/service/subtitle_service.py](../../server/app/service/subtitle_service.py)
 
 #### `get_base_words(sentence: str) -> Generator[str]`
 - Tokenizes Japanese sentences using MeCab/wakati
@@ -157,29 +151,31 @@ IGNORE_POS = ["助動詞", "補助記号", "助詞"]  # Parts of speech to exclu
 
 ## 6. Frequency Service - Word List Generation
 
-**File**: [server/app/service/frequency_service.py](server/app/service/frequency_service.py)
+**File**: [server/app/service/frequency_service.py](../../server/app/service/frequency_service.py)
 
 ### Main Functions:
 
-#### `process_words(process_settings: ProcessSettings)`
+#### `process_words(process_settings: ProcessSettings, word_check_sid: str | None)`
 - Iterates through selected input files
 - Calls `_process_input()` for each file
+- Prompts via `ask_user()` when a Word Check session ID is provided, and emits
+  `word_check_complete` after the last selected input has been checked
 - Writes results to JSON output files
 - Emits progress updates via SocketIO
 
-#### `process_video(process_settings: ProcessSettings) -> dict`
+#### `process_video(process_settings: ProcessSettings) -> dict[str, WordEntry]`
 - Similar to `process_words()` but for single video input
 - Returns word frequency dictionary directly (no file write)
+- Does not prompt the user or emit `word_check_complete`
 
-#### `_process_input() -> dict`
+#### `_process_input(source, settings: ProcessSettings) -> dict[str, WordEntry]`
 Coordinates the word extraction pipeline:
 1. Retrieves current ignore list
 2. Parses file content
 3. Analyzes content → word frequency dictionary
-4. Optionally prompts user via `ask_user()`
-5. Returns filtered/sorted word dictionary
+4. Returns filtered/sorted word dictionary
 
-#### `_analyze_content(content, ignore_list, freq_min, requires_definition, min_word_length) -> dict`
+#### `_analyze_content(content, ignore_list, settings: ProcessSettings) -> dict[str, WordEntry]`
 **Core word analysis algorithm**:
 - Iterates through all sentences in content
 - Extracts words via `subtitle_service.get_base_words()`
@@ -197,7 +193,7 @@ Coordinates the word extraction pipeline:
 
 ## 7. API Routes for Word Lists
 
-**File**: [server/app/routes/word_routes.py](server/app/routes/word_routes.py)
+**File**: [server/app/controller/word_controller.py](../../server/app/controller/word_controller.py)
 
 ### Endpoints:
 
@@ -241,14 +237,14 @@ Coordinates the word extraction pipeline:
 
 ## 8. Gateway Pattern - Anki Integration
 
-**File**: [server/app/gateway/anki/anki_gateway.py](server/app/gateway/anki/anki_gateway.py)
+**File**: [server/app/gateway/anki/anki_gateway.py](../../server/app/gateway/anki/anki_gateway.py)
 
 - **Purpose**: HTTP bridge to AnkiConnect (Anki's REST API)
 - **Methods**: `post(action, params)` sends requests to Anki server
 - **URL**: Configured via `anki_server_url` from gateway module
 
 ### Anki Service Integration
-**File**: [server/app/service/anki/anki_service.py](server/app/service/anki/anki_service.py)
+**File**: [server/app/service/anki/anki_service.py](../../server/app/service/anki/anki_service.py)
 
 Key functions for word list:
 - `get_cards_in_deck(deck_id, field_name)` - Extracts field values from deck
@@ -260,7 +256,7 @@ Key functions for word list:
 
 ## 9. Frequency Processing Form
 
-**File**: [server/app/form/frequency/process_settings.py](server/app/form/frequency/process_settings.py)
+**File**: [server/app/form/frequency/process_settings.py](../../server/app/form/frequency/process_settings.py)
 
 ```python
 class ProcessSettings:
@@ -291,7 +287,7 @@ class ProcessSettings:
 │  - update_from_anki(deck_id, field_name)                    │
 │  - update_from_file()                                       │
 │  - export_to_file()                                         │
-│  - ask_user(content)                                        │
+│  - ask_user(entries, sid)                                   │
 └────────────┬─────────────────────────┬──────────────────────┘
              │                         │
              ▼                         ▼
@@ -336,7 +332,7 @@ _analyze_content()
          └─> Build frequency map with filtering
          │
          ▼
-Optional: word_service.ask_user() [SocketIO prompts]
+Optional: word_service.ask_user(entries, sid) [Socket.IO prompts]
          │
          ▼
 io_service.write_to_json() [Output file]
@@ -361,7 +357,6 @@ io_service.write_to_json() [Output file]
 
 ### 4. **Factory Pattern (implicit)**
 - `Dictionary` class loads and parses JMDict ZIP file
-- `WordFreq` and `WordFreqDict` build frequency structures
 
 ### 5. **Strategy Pattern**
 - Different content sources (SRT, MP4, plain text) parse differently
@@ -396,12 +391,12 @@ MongoDB: word_list collection
 ### Output Files
 - **Location**: `output/` directory
 - **Format**: JSON with word frequency data
-- **Contains**: `{word: {frequency, definition, content}}`
+- **Contains**: `{word: {frequency, definition, sentences}}`
 
 ### Ignore List File
 - **Location**: `.ignorelist.json` (root directory)
 - **Format**: JSON array of word strings
-- **Purpose**: Persistent backup / git version control
+- **Purpose**: Local backup of the ignore list
 
 ---
 
@@ -444,7 +439,7 @@ MongoDB: word_list collection
 
 ### Memory
 - **In-memory ignore list**: `set[str]` for O(1) lookups
-- **Frequency analysis**: `defaultdict` for efficient aggregation
+- **Frequency analysis**: Aggregates one `WordEntry` per word and counts its occurrence references.
 - **Dictionary**: Loaded once at startup
 
 ### Database
@@ -468,11 +463,11 @@ MongoDB: word_list collection
 | Dictionary Module | `server/app/module/dictionary_module.py` |
 | Frequency Service | `server/app/service/frequency_service.py` |
 | Subtitle Service | `server/app/service/subtitle_service.py` |
-| Word Routes | `server/app/routes/word_routes.py` |
-| Frequency Routes | `server/app/routes/frequency_routes.py` |
+| Word Routes | `server/app/controller/word_controller.py` |
+| Frequency Routes | `server/app/controller/frequency_controller.py` |
 | Anki Service | `server/app/service/anki/anki_service.py` |
 | Anki Gateway | `server/app/gateway/anki/anki_gateway.py` |
 | Process Settings | `server/app/form/frequency/process_settings.py` |
 | Database Module | `server/app/module/database_module.py` |
-| Word Frequency Model | `server/app/model/frequency/word_freq.py` |
+| Word Frequency Model | `server/app/model/frequency/word_entry.py` |
 | Anki Values Model | `server/app/model/anki/anki_values.py` |
