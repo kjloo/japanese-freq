@@ -28,7 +28,6 @@ class WordList(Document):
 - **Source**: JMDict dictionary (ZIP format: `jmdict_english.zip`)
 - **Data Structure**: Kanji → List of definitions, Hiragana → List of definitions
 - **Lookup Methods**:
-  - `lookup(word)` - Returns full definitions
   - `short_lookup(word)` - Returns simplified definition with kanji, hiragana, and romaji
 
 ### Word Frequency Model: `WordFreq`
