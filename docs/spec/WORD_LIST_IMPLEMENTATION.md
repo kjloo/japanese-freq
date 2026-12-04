@@ -8,7 +8,7 @@ The word list/dictionary system manages Japanese words across multiple sources (
 ## 1. Data Storage & Database Models
 
 ### Primary Model: `WordList`
-**File**: [server/app/model/word/word_list.py](server/app/model/word/word_list.py)
+**File**: [server/app/model/word/word_list.py](../../server/app/model/word/word_list.py)
 
 ```python
 class WordList(Document):
@@ -22,7 +22,7 @@ class WordList(Document):
 - **Framework**: MongoEngine for ORM
 
 ### Dictionary Model: `Dictionary`
-**File**: [server/app/model/dictionary.py](server/app/model/dictionary.py)
+**File**: [server/app/model/dictionary.py](../../server/app/model/dictionary.py)
 
 - **Purpose**: Loads and manages Japanese-to-English dictionary definitions
 - **Source**: JMDict dictionary (ZIP format: `jmdict_english.zip`)
@@ -39,7 +39,7 @@ class WordList(Document):
   video subtitle responses include `content`, and JSON exports use `sentences`.
 
 ### Anki Card Values Model
-**File**: [server/app/model/anki/anki_values.py](server/app/model/anki/anki_values.py)
+**File**: [server/app/model/anki/anki_values.py](../../server/app/model/anki/anki_values.py)
 
 - **Fields**: audio, conjugation, definition, hiragana, kanji, part_of_speech, pitch_accent, romaji, sentence, sentence_audio, translation
 - **Purpose**: Holds data for creating Anki cards from processed words
@@ -51,7 +51,7 @@ class WordList(Document):
 ## 2. Repository Pattern for Data Access
 
 ### WordRepository
-**File**: [server/app/repository/word/word_repository.py](server/app/repository/word/word_repository.py)
+**File**: [server/app/repository/word/word_repository.py](../../server/app/repository/word/word_repository.py)
 
 Manages CRUD operations on the `WordList` collection:
 
@@ -75,7 +75,7 @@ class WordRepository:
 
 ## 3. Word Service - Business Logic
 
-**File**: [server/app/service/word_service.py](server/app/service/word_service.py)
+**File**: [server/app/service/word_service.py](../../server/app/service/word_service.py)
 
 ### Main Functions:
 
@@ -95,7 +95,7 @@ class WordRepository:
 
 #### `export_to_file() -> list[str]`
 - Writes the ignore list to a JSON file (`.ignorelist.json`)
-- Enables offline backup and git tracking
+- Enables offline backup; the exported file is ignored by Git.
 
 #### `ask_user(entries: dict[str, WordEntry], sid: str) -> dict[str, WordEntry]`
 - Sends Socket.IO prompts to the requesting session and accepts its response for the current word
@@ -112,7 +112,7 @@ class WordRepository:
 
 ## 4. Dictionary Module - Configuration & Initialization
 
-**File**: [server/app/module/dictionary_module.py](server/app/module/dictionary_module.py)
+**File**: [server/app/module/dictionary_module.py](../../server/app/module/dictionary_module.py)
 
 ```python
 wakati = _get_tagger()          # MeCab tagger for word segmentation
@@ -134,7 +134,7 @@ IGNORE_POS = ["助動詞", "補助記号", "助詞"]  # Parts of speech to exclu
 ## 5. Word Processing & Extraction
 
 ### Subtitle Service
-**File**: [server/app/service/subtitle_service.py](server/app/service/subtitle_service.py)
+**File**: [server/app/service/subtitle_service.py](../../server/app/service/subtitle_service.py)
 
 #### `get_base_words(sentence: str) -> Generator[str]`
 - Tokenizes Japanese sentences using MeCab/wakati
@@ -151,7 +151,7 @@ IGNORE_POS = ["助動詞", "補助記号", "助詞"]  # Parts of speech to exclu
 
 ## 6. Frequency Service - Word List Generation
 
-**File**: [server/app/service/frequency_service.py](server/app/service/frequency_service.py)
+**File**: [server/app/service/frequency_service.py](../../server/app/service/frequency_service.py)
 
 ### Main Functions:
 
@@ -193,7 +193,7 @@ Coordinates the word extraction pipeline:
 
 ## 7. API Routes for Word Lists
 
-**File**: [server/app/routes/word_routes.py](server/app/routes/word_routes.py)
+**File**: [server/app/controller/word_controller.py](../../server/app/controller/word_controller.py)
 
 ### Endpoints:
 
@@ -237,14 +237,14 @@ Coordinates the word extraction pipeline:
 
 ## 8. Gateway Pattern - Anki Integration
 
-**File**: [server/app/gateway/anki/anki_gateway.py](server/app/gateway/anki/anki_gateway.py)
+**File**: [server/app/gateway/anki/anki_gateway.py](../../server/app/gateway/anki/anki_gateway.py)
 
 - **Purpose**: HTTP bridge to AnkiConnect (Anki's REST API)
 - **Methods**: `post(action, params)` sends requests to Anki server
 - **URL**: Configured via `anki_server_url` from gateway module
 
 ### Anki Service Integration
-**File**: [server/app/service/anki/anki_service.py](server/app/service/anki/anki_service.py)
+**File**: [server/app/service/anki/anki_service.py](../../server/app/service/anki/anki_service.py)
 
 Key functions for word list:
 - `get_cards_in_deck(deck_id, field_name)` - Extracts field values from deck
@@ -256,7 +256,7 @@ Key functions for word list:
 
 ## 9. Frequency Processing Form
 
-**File**: [server/app/form/frequency/process_settings.py](server/app/form/frequency/process_settings.py)
+**File**: [server/app/form/frequency/process_settings.py](../../server/app/form/frequency/process_settings.py)
 
 ```python
 class ProcessSettings:
@@ -396,7 +396,7 @@ MongoDB: word_list collection
 ### Ignore List File
 - **Location**: `.ignorelist.json` (root directory)
 - **Format**: JSON array of word strings
-- **Purpose**: Persistent backup / git version control
+- **Purpose**: Local backup of the ignore list
 
 ---
 
@@ -439,7 +439,7 @@ MongoDB: word_list collection
 
 ### Memory
 - **In-memory ignore list**: `set[str]` for O(1) lookups
-- **Frequency analysis**: `defaultdict` for efficient aggregation
+- **Frequency analysis**: Aggregates one `WordEntry` per word and counts its occurrence references.
 - **Dictionary**: Loaded once at startup
 
 ### Database
@@ -463,8 +463,8 @@ MongoDB: word_list collection
 | Dictionary Module | `server/app/module/dictionary_module.py` |
 | Frequency Service | `server/app/service/frequency_service.py` |
 | Subtitle Service | `server/app/service/subtitle_service.py` |
-| Word Routes | `server/app/routes/word_routes.py` |
-| Frequency Routes | `server/app/routes/frequency_routes.py` |
+| Word Routes | `server/app/controller/word_controller.py` |
+| Frequency Routes | `server/app/controller/frequency_controller.py` |
 | Anki Service | `server/app/service/anki/anki_service.py` |
 | Anki Gateway | `server/app/gateway/anki/anki_gateway.py` |
 | Process Settings | `server/app/form/frequency/process_settings.py` |
