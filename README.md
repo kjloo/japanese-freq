@@ -11,13 +11,18 @@ Docker Engine or Docker Desktop with Compose 2.24+. Install Git LFS and run
 `git lfs install` once before cloning. The dictionary downloads are about
 510 MB.
 
+The quickstarts select word-frequency-only mode as added by
+[#49](https://github.com/kjloo/japanese-tutor/pull/49). Until that PR lands
+in your checkout, omit `LLM_PROVIDER=none`; the core app still runs without
+sidecars.
+
 **Fastest setup — Docker** (UI, API, and MongoDB; no host Python or Node):
 
 ```sh
 git clone https://github.com/kjloo/japanese-tutor.git
 cd japanese-tutor
 git lfs pull
-make docker/run
+make docker/run LLM_PROVIDER=none
 ```
 
 Open **http://localhost:8000**. Stop with `make docker/stop`; it keeps MongoDB
@@ -36,7 +41,7 @@ git clone https://github.com/kjloo/japanese-tutor.git
 cd japanese-tutor
 git lfs pull
 make setup
-make dev
+make dev LLM_PROVIDER=none
 ```
 
 Open **http://localhost:5173** (API docs: http://localhost:8000/docs).
@@ -54,6 +59,11 @@ From the repo root, after fetching the dictionaries where required:
 | Vite UI only | `make client/setup`, then `make client/run` | UI on `localhost:5173`; API and WebSocket requests proxy to `127.0.0.1:8000`. An API at that address is still needed for app features. |
 | MongoDB only | `make infra/up` | Starts only MongoDB, on `127.0.0.1:27017` by default. No Python, Node, or dictionaries needed. |
 | Container image only | `make docker/build` | Builds the bundled UI/API image without starting services. There is no separate client container. |
+
+After #49, select an LLM mode when launching the API by itself or in the
+background, either on the command line (for example,
+`make server/run LLM_PROVIDER=none`) or in `.env` (see
+[Choosing an LLM mode](#choosing-an-llm-mode)).
 
 Use `make help` to discover commands. Stop the Docker app before starting a
 local API on the same port. For the Compose stack, use `make docker/logs` to
@@ -128,14 +138,37 @@ The API defaults to `http://localhost:8765` locally and
 `ANKI_SERVER_URL` locally or `DOCKER_ANKI_SERVER_URL` for Compose.
 AnkiConnect must listen on an address reachable from the API.
 
-### Chat and LLM backends
+### Choosing an LLM mode
 
-Configure **one** backend for the API, then open **Chat** (`/chat`) and send
-a message. `/api/llm/status` reports the selected provider and availability at
-the API origin. If you don't want chat, leave the defaults and don't run an
-LLM sidecar. The core app does not wait for it.
+This selector, including Ollama and the explicit `none` mode, lands with
+[#49](https://github.com/kjloo/japanese-tutor/pull/49). Before that change,
+the default is MLX and OpenRouter can be selected with `LLM_PROVIDER=openrouter`
+in `.env`; Ollama and `none` are not accepted.
 
-#### MLX — supported on Apple Silicon macOS
+Select a provider with `LLM_PROVIDER` in `.env` (or `llm.provider` in
+`server/app/resources/config.yaml`; the environment wins):
+
+| Mode | Run locally | Prerequisites and overrides |
+| --- | --- | --- |
+| Word frequency only | `make dev LLM_PROVIDER=none` | No model servers or API key needed. Mining stays available; Chat and TTS are hidden and their API routes are disabled. |
+| MLX | `make dev LLM_PROVIDER=mlx` | Start the MLX chat sidecar on Apple Silicon (see below). Override with `LLM_SERVER_URL` (default `http://localhost:8080/v1`) or `LLM_MODEL_NAME` (default `mlx-community/Qwen3.5-9B-MLX-4bit`). |
+| Ollama | `make dev LLM_PROVIDER=ollama` | Start Ollama (e.g. `ollama serve`) and run `ollama pull qwen3:8b`. Override with `OLLAMA_SERVER_URL` (default `http://localhost:11434/v1`) or `OLLAMA_MODEL` (default `qwen3:8b`). |
+| OpenRouter | `make dev LLM_PROVIDER=openrouter` | Add `OPENROUTER_API_KEY` to `.env`. Override with `OPENROUTER_MODEL` (default `openai/gpt-4-turbo`) or `OPENROUTER_BASE_URL` (default `https://openrouter.ai/api/v1`, also supports other OpenAI-compatible cloud APIs). |
+
+For Docker, use `make docker/run LLM_PROVIDER=<mode>` with the same mode
+value. A command-line selection overrides `.env` for that run; edit `.env`
+to make the selection persistent. Restart the app after changing modes.
+
+Startup validates this configuration and rejects missing or invalid settings.
+It does not wait for a provider or model download. An unavailable provider
+returns a chat error, not an automatic switch to word-frequency-only mode;
+set `LLM_PROVIDER=none` and restart to disable model features.
+
+With a provider selected, open **Chat** (`/chat`) and send a message.
+`/api/llm/status` reports provider availability, but does not guarantee
+that the selected model will generate a reply.
+
+#### Start the MLX chat sidecar
 
 On an Apple Silicon Mac with macOS 14 or newer, run:
 
@@ -144,44 +177,28 @@ make sidecar/setup
 make sidecar/run
 ```
 
-Keep the sidecar running. The default API setting is `LLM_PROVIDER=mlx`
-and the default model is `mlx-community/Qwen3.5-9B-MLX-4bit`; allow time
-for the initial model download. For an alternate compatible MLX server,
-set `LLM_SERVER_URL` (local) or `DOCKER_LLM_SERVER_URL` (Compose) to its
-`/v1` base URL and set `LLM_MODEL_NAME` to the model it serves.
+Keep the sidecar running and allow time for the initial model download.
 
-#### OpenRouter — supported hosted provider
+#### Set up a hosted OpenRouter account
 
 Create an [OpenRouter API key](https://openrouter.ai/keys) and pick a model ID
 from [its catalog](https://openrouter.ai/models). Set these in the root
 `.env` (replace both placeholders; never commit the key):
 
 ```dotenv
-LLM_PROVIDER=openrouter
 OPENROUTER_API_KEY=<your-key>
 OPENROUTER_MODEL=<provider/model>
 ```
 
-Restart the API. These settings work for local and Compose configuration;
-no MLX sidecar is needed. Chat requests are sent to OpenRouter and may incur
-charges. Explicitly choose an available model rather than relying on the
-repository's default model ID.
-
-#### Ollama — planned, not a supported provider yet
-
-Once the [Ollama integration](plans/add-ollama-provider.md) lands, the intended
-flow is to install [Ollama](https://ollama.com/), start the app or run
-`ollama serve` if it is not already running, and download a model with
-`ollama pull <model>`. Then select Ollama in the API configuration, enter
-that model's tag, and point the API at Ollama (normally port `11434`, on
-the host for local runs or an address reachable from Compose). Restart the
-API and open Chat. **Do not set `LLM_PROVIDER=ollama` today**: the current
-factory rejects unknown providers.
+Select `openrouter` as above. No MLX chat sidecar is needed. Chat requests
+are sent to OpenRouter and may incur charges. Choose an available model
+rather than relying on the repository's default model ID.
 
 ### Text-to-speech (TTS)
 
-TTS uses the MLX audio sidecar, independently of the chat backend. On Apple
-Silicon macOS, run `make sidecar/setup` once, then keep
+TTS uses the MLX audio sidecar regardless of the chat provider, except in
+`none` mode, which disables both TTS and Chat. On Apple Silicon macOS, run
+`make sidecar/setup` once, then keep
 `make tts-sidecar/run` running on port `8081`. The Qwen3-TTS models can
 download on first use. Open **TTS** (`/tts`) and choose a mode:
 
@@ -209,13 +226,13 @@ to its absolute dataset directory (use `TTS_REFERENCE_ROOT` with a local API).
 
 ### Connect to a sidecar from Docker or another machine
 
-For Compose, the default MLX URLs use `host.docker.internal:8080/v1` for
-chat and `host.docker.internal:8081/v1` for TTS (both over HTTP). Set
-`DOCKER_LLM_SERVER_URL` and/or `DOCKER_TTS_SERVER_URL` in `.env` for a
-different reachable host. For a local API, the corresponding settings are
-`LLM_SERVER_URL` and `TTS_SERVER_URL`. The MLX Make targets bind to loopback;
-if Docker or a separate machine cannot reach the sidecar, set `MLX_HOST`
-on the sidecar Make command to a reachable interface on a trusted network.
+For Compose, use `DOCKER_LLM_SERVER_URL`, `DOCKER_OLLAMA_SERVER_URL` (with
+#49), and `DOCKER_TTS_SERVER_URL` for the respective services. Docker defaults
+to `host.docker.internal` instead of the container's loopback, so local
+model servers must listen on an address Docker can reach. For a local API,
+the corresponding settings are `LLM_SERVER_URL`, `OLLAMA_SERVER_URL`, and
+`TTS_SERVER_URL`. The MLX Make targets bind to loopback by default; only
+change `MLX_HOST` on a trusted network.
 
 ## Development checks
 
@@ -239,7 +256,6 @@ See the [project specification](spec.md) for the architecture and
 
 Plans for the Product Engineer (not changes to today's behavior):
 
-- [Add Ollama as a first-class LLM provider](plans/add-ollama-provider.md).
 - [Verify and tighten OpenRouter setup and diagnostics](plans/verify-openrouter-setup.md).
 - [Verify the core stack across macOS, Linux, and both Docker architectures](plans/verify-cross-platform-core-stack.md).
 - Related TTS work: [reduce clipping on short Japanese sentences](plans/fix-last-mora-clipping.md).

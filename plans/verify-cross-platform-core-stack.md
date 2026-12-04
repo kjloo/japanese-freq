@@ -12,13 +12,15 @@ Linux amd64 and arm64 variants, but the manifests don't prove the application
 build, imports, data permissions, and mining work on each platform. Keep the
 MLX sidecars macOS-local and out of core startup. Treat failures in the
 matrix as gaps to reproduce before changing the stack.
+Validate the explicit word-frequency-only mode introduced in
+[#49](https://github.com/kjloo/japanese-tutor/pull/49).
 
 ## Implementation (small to verify; size any fixes after reproduction)
 
 1. Smoke-test fresh checkouts on Linux and Apple Silicon macOS, without
-   MLX, Anki, or provider credentials. Document supported OS, architecture,
-   Docker and runtime prerequisites; include Intel macOS if a host is
-   available, or explicitly mark it unverified.
+   MLX, Anki, or provider credentials, using `LLM_PROVIDER=none`. Document
+   supported OS, architecture, Docker and runtime prerequisites; include
+   Intel macOS if a host is available, or explicitly mark it unverified.
 2. Build and run the Compose app on Linux amd64 and arm64 (Apple Silicon
    Docker Desktop can cover the latter). Record actual image/engine
    architecture and distinguish native and emulated runs. Use the same
