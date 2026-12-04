@@ -77,8 +77,11 @@ Add media under `input/<name>/` (for example, `episode.mp4` and `episode.srt`,
 or a text file), then restart the API to discover new inputs. An optional
 `.offset` file supplies the starting timestamp for audio extraction (for
 example, `00:00:02.500`); without it, extraction starts at zero. Generated files
-go in `output/`. Both setups use the repo-root data paths; local setup links them
-from `server/` without overwriting any existing paths from older checkouts.
+go in `output/` in a fresh checkout. Local setup links the repo-root data
+paths from `server/`. If an older checkout has a real `server/input/` directory,
+`make server/setup` moves it to `input/` when the latter is empty. If both
+contain files, review and combine them in `input/` yourself, remove the empty
+`server/input/` directory, and rerun setup. Other legacy paths are left alone.
 To seed the ignore list from the example, copy `.ignorelist.example` to
 `.ignorelist.json` before starting the server.
 

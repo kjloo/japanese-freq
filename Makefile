@@ -64,6 +64,15 @@ docker/stop: ## Stop Docker Compose (keeps MongoDB data)
 
 server/setup: data/setup ## Create the Python 3.13 environment and install server dependencies
 	@command -v ffmpeg >/dev/null || { echo "Install ffmpeg before running setup." >&2; exit 1; }
+	@if [ -d server/input ] && [ ! -L server/input ]; then \
+		if ! rmdir server/input 2>/dev/null; then \
+			if ! rmdir input 2>/dev/null; then \
+				echo "Both input/ and legacy server/input/ contain data. Move any media you want to keep into input/, then remove the empty server/input/ directory and rerun make server/setup." >&2; \
+				exit 1; \
+			fi; \
+			mv server/input input || exit 1; \
+		fi; \
+	fi
 	$(PYTHON) -m venv "$(VENV)"
 	"$(VENV)/bin/pip" install -r requirements.txt
 	@for path in input output dictionaries .ignorelist.json; do \
