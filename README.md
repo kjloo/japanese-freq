@@ -140,10 +140,7 @@ AnkiConnect must listen on an address reachable from the API.
 
 ### Choosing an LLM mode
 
-This selector, including Ollama and the explicit `none` mode, lands with
-[#49](https://github.com/kjloo/japanese-tutor/pull/49). Before that change,
-the default is MLX and OpenRouter can be selected with `LLM_PROVIDER=openrouter`
-in `.env`; Ollama and `none` are not accepted.
+This selector lands with [#49](https://github.com/kjloo/japanese-tutor/pull/49).
 
 Before starting the app, set `LLM_PROVIDER` in the root `.env` or choose
 it on the launch command. A fresh copy of [`.env.example`](.env.example)
@@ -258,6 +255,6 @@ See the [project specification](spec.md) for the architecture and
 
 Plans for the Product Engineer (not changes to today's behavior):
 
-- [Verify and tighten OpenRouter setup and diagnostics](plans/verify-openrouter-setup.md).
-- [Verify the core stack across macOS, Linux, and both Docker architectures](plans/verify-cross-platform-core-stack.md).
+- [Verify live OpenRouter inference locally and in Compose](plans/verify-openrouter-setup.md).
+- [Verify the cross-platform core stack and live Ollama inference](plans/verify-cross-platform-core-stack.md).
 - Related TTS work: [reduce clipping on short Japanese sentences](plans/fix-last-mora-clipping.md).

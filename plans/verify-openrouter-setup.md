@@ -1,35 +1,27 @@
-# Plan: Verify and tighten OpenRouter setup
+# Plan: Verify live OpenRouter inference
 
 - **Status:** proposed
 - **Created:** 2026-12-04
 - **Upstream:** [OpenRouter API reference](https://openrouter.ai/docs/api-reference/overview)
 
-## Problem and scope
+## Scope
 
-OpenRouter already has a registered provider and calls `/chat/completions`.
-[#49](https://github.com/kjloo/japanese-tutor/pull/49) adds startup validation,
-corrects the sample base URL, adds `OPENROUTER_MODEL` to `.env.example`,
-covers configuration and a mocked successful request, and stops logging raw
-upstream error bodies. Build on that work. The generic `/models` status probe
+[#49](https://github.com/kjloo/japanese-tutor/pull/49) validates OpenRouter
+settings at startup and tests the provider with mocks. The `/models` probe
 only establishes catalog reachability, not that the selected model and key
-can generate a reply. A live hosted request has not been verified here.
+can generate a reply. This plan covers live verification only.
 
-## Implementation (small)
+## Verification (small)
 
-1. In `server/app/gateway/llm/openai_compatible_provider.py` and, if needed,
-   `server/app/controller/llm_controller.py`, distinguish authentication,
-   unavailable model, and upstream failures without logging keys or raw
-   provider error bodies. Make it clear what status does and does not prove;
-   do not incur an inference charge on a status request.
-2. Add mocked failure cases to the provider/route coverage under
-   `server/tests/`. Update the setup instructions and current specs as
-   needed when behavior ships.
+1. Follow the README with an approved OpenRouter key and available model ID.
+   Keep both settings in the gitignored `.env`; never record the key.
+2. Launch with `make dev LLM_PROVIDER=openrouter` and send a short,
+   non-sensitive prompt in Chat. Stop the local stack, then repeat with
+   `make docker/run LLM_PROVIDER=openrouter`. Keep MLX and Ollama stopped.
+3. Record the model ID, launch modes, and outcome. If generation fails,
+   distinguish the catalog probe from the actual inference result.
 
 ## Acceptance
 
-- Mocked tests cover invalid credentials, unavailable models, and upstream
-  errors, with no live key required and no secrets in diagnostics.
-- With an approved key and model, a maintainer gets one Chat reply locally
-  and one from Compose with no Apple Silicon or sidecar required.
-- Confirm the selected OpenRouter mode rejects missing configuration at
-  startup as designed; `LLM_PROVIDER=none` leaves mining usable without a key.
+- Get a real Chat reply in both launch modes without Apple Silicon or a
+  sidecar. A healthy `/models` probe by itself does not count.
