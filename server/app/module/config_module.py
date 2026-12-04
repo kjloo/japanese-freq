@@ -54,7 +54,6 @@ class BaseConfig:
     Base configuration with default settings.
     """
 
-    DEBUG = False
     TESTING = False
 
     LOG_LEVEL = "INFO"
@@ -70,8 +69,6 @@ class LocalConfig(BaseConfig):
     Local-specific configuration.
     """
 
-    DEBUG = True
-
     LOG_LEVEL = "DEBUG"
 
 
@@ -79,8 +76,6 @@ class DevelopmentConfig(BaseConfig):
     """
     Development-specific configuration.
     """
-
-    DEBUG = False
 
 
 class TestingConfig(BaseConfig):
@@ -103,8 +98,7 @@ config_map: dict[str, BaseConfig] = {
     "development": DevelopmentConfig,
     "testing": TestingConfig,
     "production": ProductionConfig,
-    "default": DevelopmentConfig,
 }
 
 logging.info(f"Current environment: {env}")
-config = config_map.get(env, LocalConfig)
+config = config_map[env]
