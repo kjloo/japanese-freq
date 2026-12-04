@@ -1,6 +1,7 @@
-import zipfile
-import os
 import json
+import os
+import zipfile
+
 import cutlet
 
 katsu: cutlet.Cutlet = None

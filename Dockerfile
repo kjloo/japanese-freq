@@ -43,8 +43,8 @@ COPY ./server/app /server/app
 # Copy the built client files from the client-builder stage
 COPY --from=client-builder /app/dist /app/static
 
-# Expose the port for the Flask server
-EXPOSE 5000
+# Expose the port for the FastAPI server
+EXPOSE 8000
 
-# Run the app with Gunicorn
-CMD ["gunicorn", "-w", "1", "-k", "eventlet", "-b", "0.0.0.0:5000", "app.main:app"]
+# Run the app with Uvicorn
+CMD ["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8000"]

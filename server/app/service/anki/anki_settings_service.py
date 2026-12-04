@@ -1,6 +1,6 @@
 from app.model.anki.anki_settings import AnkiSettings
-from app.repository.anki.anki_repository import anki_repository
 from app.model.anki.anki_values import AnkiValues
+from app.repository.anki.anki_repository import anki_repository
 
 
 def get_anki_config_fields() -> list[str]:

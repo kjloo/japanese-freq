@@ -1,5 +1,5 @@
-from abc import abstractmethod
 import os
+from abc import abstractmethod
 
 from app.model.japanese_content import JapaneseContent
 

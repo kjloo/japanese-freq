@@ -1,127 +1,169 @@
+import asyncio
 import traceback
-from http.client import HTTPException
-from flask import Flask, jsonify
+from contextlib import asynccontextmanager
+from pathlib import Path
 
-from app.serde.encoder import CustomJSONProvider
-from app.module.socket_module import socketio
+from fastapi import FastAPI, Request
+from fastapi.encoders import jsonable_encoder
+from fastapi.exceptions import RequestValidationError
+from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import FileResponse, JSONResponse
+from fastapi.staticfiles import StaticFiles
+from starlette.exceptions import HTTPException as StarletteHTTPException
+
 from app.module.config_module import config
 from app.module.database_module import initialize_mongo_connection
 from app.module.logging_module import logger
+from app.module.socket_module import socketio
+
+# Built client assets (copied to /app/static in the Docker image)
+STATIC_DIR = Path("/app/static")
+INDEX_FILE = STATIC_DIR / "index.html"
 
 
-# Initialize Flask app
-app: Flask = Flask(
-    __name__, static_folder="/app/static/assets", template_folder="/app/static"
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    # Capture the running event loop so worker threads can emit socket events
+    socketio.set_loop(asyncio.get_running_loop())
+    yield
+    socketio.set_loop(None)
+
+
+# Initialize FastAPI app
+app: FastAPI = FastAPI(
+    title="Japanese Freq API",
+    description="API for the Japanese word frequency analyzer",
+    version="1.0.0",
+    lifespan=lifespan,
 )
-app.json = CustomJSONProvider(app)
-app.config.from_object(config)
-app.logger.setLevel(app.config["LOG_LEVEL"])
+
+# Add CORS middleware
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=["*"],
+    allow_credentials=False,
+    allow_methods=["*"],
+    allow_headers=["*"],
+)
+
+logger.setLevel(config.LOG_LEVEL)
+
+
+def _log_error(label: str, exc: Exception) -> None:
+    logger.error("%s: %s\n%s", label, str(exc), traceback.format_exc())
+
 
 # 400 - Bad Request
 
 
-@app.errorhandler(KeyError)
-@app.errorhandler(ValueError)
-@app.errorhandler(TypeError)
-def handle_bad_request(e):
-    logger.error("400 Bad Request: %s\n%s", str(e), traceback.format_exc())
-    return jsonify({"error": str(e)}), 400
-
-
-# 401 - Unauthorized
-
-
-@app.errorhandler(PermissionError)
-def handle_unauthorized(e):
-    logger.error("401 Unauthorized: %s\n%s", str(e), traceback.format_exc())
-    return jsonify({"error": "Unauthorized access"}), 401
+@app.exception_handler(KeyError)
+@app.exception_handler(ValueError)
+@app.exception_handler(TypeError)
+async def handle_bad_request(request: Request, exc: Exception) -> JSONResponse:
+    _log_error("400 Bad Request", exc)
+    return JSONResponse({"error": str(exc)}, status_code=400)
 
 
 # 403 - Forbidden
 
 
-@app.errorhandler(PermissionError)
-def handle_forbidden(e):
-    logger.error("403 Forbidden: %s\n%s", str(e), traceback.format_exc())
-    return jsonify({"error": "Forbidden"}), 403
+@app.exception_handler(PermissionError)
+async def handle_forbidden(request: Request, exc: Exception) -> JSONResponse:
+    _log_error("403 Forbidden", exc)
+    return JSONResponse({"error": "Forbidden"}, status_code=403)
 
 
 # 404 - Not Found
 
 
-@app.errorhandler(FileNotFoundError)
-@app.errorhandler(NotImplementedError)
-def handle_not_found(e):
-    logger.error("404 Not Found: %s\n%s", str(e), traceback.format_exc())
-    return jsonify({"error": "Resource not found"}), 404
-
-
-# 405 - Method Not Allowed (handled by Flask/Werkzeug)
-
-
-@app.errorhandler(405)
-def handle_method_not_allowed(e):
-    logger.error("405 Method Not Allowed: %s\n%s", str(e), traceback.format_exc())
-    return jsonify({"error": "Method not allowed"}), 405
+@app.exception_handler(FileNotFoundError)
+@app.exception_handler(NotImplementedError)
+async def handle_not_found(request: Request, exc: Exception) -> JSONResponse:
+    _log_error("404 Not Found", exc)
+    return JSONResponse({"error": "Resource not found"}, status_code=404)
 
 
 # 409 - Conflict
 
 
-@app.errorhandler(RuntimeError)
-def handle_conflict(e):
-    logger.error("409 Conflict: %s\n%s", str(e), traceback.format_exc())
-    return jsonify({"error": "Conflict: " + str(e)}), 409
+@app.exception_handler(RuntimeError)
+async def handle_conflict(request: Request, exc: Exception) -> JSONResponse:
+    _log_error("409 Conflict", exc)
+    return JSONResponse({"error": "Conflict: " + str(exc)}, status_code=409)
 
 
 # 415 - Unsupported Media Type
 
 
-@app.errorhandler(UnsupportedOperation := OSError)
-def handle_unsupported_media_type(e):
-    logger.error("415 Unsupported Media Type: %s\n%s", str(e), traceback.format_exc())
-    return jsonify({"error": "Unsupported media operation"}), 415
+@app.exception_handler(OSError)
+async def handle_unsupported_media_type(
+    request: Request, exc: Exception
+) -> JSONResponse:
+    _log_error("415 Unsupported Media Type", exc)
+    return JSONResponse({"error": "Unsupported media operation"}, status_code=415)
 
 
 # 422 - Unprocessable Entity
 
 
-@app.errorhandler(AttributeError)
-def handle_unprocessable_entity(e):
-    logger.error("422 Unprocessable Entity: %s\n%s", str(e), traceback.format_exc())
-    return jsonify({"error": "Unprocessable entity: " + str(e)}), 422
+@app.exception_handler(AttributeError)
+async def handle_unprocessable_entity(request: Request, exc: Exception) -> JSONResponse:
+    _log_error("422 Unprocessable Entity", exc)
+    return JSONResponse({"error": "Unprocessable entity: " + str(exc)}, status_code=422)
+
+
+@app.exception_handler(RequestValidationError)
+async def handle_request_validation_error(
+    request: Request, exc: RequestValidationError
+) -> JSONResponse:
+    _log_error("422 Unprocessable Entity", exc)
+    return JSONResponse(
+        {
+            "error": "Unprocessable entity",
+            "detail": jsonable_encoder(exc.errors()),
+        },
+        status_code=422,
+    )
+
+
+# Starlette HTTP exceptions (404 unknown route, 405 method not allowed, raised HTTPExceptions)
+
+
+@app.exception_handler(StarletteHTTPException)
+async def handle_http_exception(
+    request: Request, exc: StarletteHTTPException
+) -> JSONResponse:
+    _log_error(f"{exc.status_code} HTTP Exception", exc)
+    return JSONResponse({"error": exc.detail}, status_code=exc.status_code)
 
 
 # 500 - Internal Server Error (catch-all)
 
 
-@app.errorhandler(Exception)
-def handle_exception(e):
-    logger.error("500 Internal Server Error: %s\n%s", str(e), traceback.format_exc())
-    if isinstance(e, HTTPException):
-        return jsonify({"error": e.description}), e.code
-    return jsonify({"error": "Internal server error: " + str(e)}), 500
+@app.exception_handler(Exception)
+async def handle_exception(request: Request, exc: Exception) -> JSONResponse:
+    _log_error("500 Internal Server Error", exc)
+    return JSONResponse(
+        {"error": "Internal server error: " + str(exc)}, status_code=500
+    )
 
-
-# Initialize SocketIO with async mode
-socketio.init_app(app, cors_allowed_origins="*", async_mode="eventlet")
 
 # Initialize MongoDB connection
-initialize_mongo_connection(app)
+initialize_mongo_connection()
 
 
 # Routes
-def register_all_blueprints(app: Flask):
-    from app.routes.admin_routes import admin_routes
-    from app.routes.anki_routes import anki_routes
-    from app.routes.debug_routes import debug_routes
-    from app.routes.frequency_routes import frequency_routes
-    from app.routes.io_routes import io_routes
-    from app.routes.llm_routes import llm_routes
-    from app.routes.word_routes import word_routes
-    from app.routes.video_routes import video_routes
+def register_all_blueprints(app: FastAPI):
+    from app.controller.admin_controller import admin_routes
+    from app.controller.anki_controller import anki_routes
+    from app.controller.debug_controller import debug_routes
+    from app.controller.frequency_controller import frequency_routes
+    from app.controller.io_controller import io_routes
+    from app.controller.llm_controller import llm_routes
+    from app.controller.video_controller import video_routes
+    from app.controller.word_controller import word_routes
 
-    blueprints = [
+    routers = [
         admin_routes,
         anki_routes,
         debug_routes,
@@ -131,6 +173,20 @@ def register_all_blueprints(app: Flask):
         word_routes,
         video_routes,
     ]
-    # Register all blueprints
-    for blueprint in blueprints:
-        app.register_blueprint(blueprint)
+    # Register all routers
+    for router in routers:
+        app.include_router(router)
+
+    # Serve the built client (available in the Docker image)
+    if (STATIC_DIR / "assets").is_dir():
+        app.mount(
+            "/assets",
+            StaticFiles(directory=STATIC_DIR / "assets"),
+            name="assets",
+        )
+
+    if INDEX_FILE.is_file():
+
+        @app.get("/", include_in_schema=False)
+        def home() -> FileResponse:
+            return FileResponse(INDEX_FILE)

@@ -1,4 +1,4 @@
-from app.module.app_module import app
+from app.module.config_module import config
 
 # Anki configuration
-anki_server_url = app.config["ANKI_SERVER_URL"]
+anki_server_url = config.ANKI_SERVER_URL

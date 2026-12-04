@@ -1,0 +1,53 @@
+# Japanese Freq Client Specification
+
+## Overview
+The client is a React 18 + TypeScript single-page application built with Vite.
+It talks to the FastAPI server over REST (`/api/*`, proxied in dev) and
+Socket.IO for real-time word-check prompts and progress updates.
+
+## Stack
+- **Framework**: React 18.2 + TypeScript (`type: "module"`, strict ESLint)
+- **Build/Dev**: Vite 6 — dev server on `http://localhost:5173`
+- **Routing**: React Router 6 (centralized in `src/App.tsx`, lazy routes +
+  `Suspense`)
+- **HTTP**: axios
+- **Realtime**: `socket.io-client` → `http://localhost:8000`
+- **Styling**: CSS Modules per component (`*.module.css`), global `index.css`
+- **Testing**: Vitest + Testing Library (`npm test` / `make client/test`)
+
+## Dev proxy
+`vite.config.ts` proxies `/api`, `/images`, and `/health` to
+`http://127.0.0.1:8000`. Direct `localhost:8000` URLs are used for Socket.IO
+connections and the `<video>` element's stream URL.
+
+## Routes
+| Path | Component | Purpose |
+|------|-----------|---------|
+| `/` | `WelcomeCard` | Landing page |
+| `/mine` | `MineMenu` | Processing hub: pick inputs, run analysis, watch progress |
+| `/chat` | `Chat` | LLM chat (`POST /api/llm/generate`) |
+| `*` | — | "Page not found" |
+
+## Components
+| Component | Role | Server interaction |
+|-----------|------|--------------------|
+| `WelcomeCard` | Landing card linking into the app | — |
+| `MineMenu` | Orchestrates processing: `ProcessSettings`, `VideoPlayer`, `AnkiCard`, `WordCheckForm` | Socket.IO `progress`, `word_check_complete` |
+| `ProcessSettings` | Lists inputs, configures `ProcessSettings`, kicks off analysis | `GET /api/io/inputs`, `GET /api/anki/configs`, `POST /api/frequency/process` |
+| `WordCheckForm` | Shows each word and records the user's answer | Socket.IO `word_check` → emits `word_response` |
+| `VideoPlayer` | Streams video + styled subtitles; saves words as Anki cards | `GET /api/video/stream/{src}`, `POST /api/video/subtitles/{src}`, `GET /api/anki/configs/{id}`, `POST /api/anki/decks/{id}/cards` |
+| `AnkiCard` | Anki deck/model browser and config editor | `GET/POST /api/anki/*` |
+| `Chat` | LLM conversation UI | `POST /api/llm/generate` |
+
+## Conventions
+- Component directories contain `<Name>.tsx` + matching `<Name>.module.css`.
+- Routes are defined in `App.tsx` only — no nested routers; lazy imports are
+  wrapped in a `Suspense` boundary.
+- Type declarations live in `src/types/` and `src/declarations.d.ts`.
+- Tests live in `src/components/__tests__/` as `*.test.tsx`; external modules
+  (e.g. `socket.io-client`) are mocked via `vi.mock`.
+- Lint/format: `make client/lint` (ESLint) / `make client/format` (Prettier).
+
+## Production
+`npm run build` outputs `dist/`; the Docker image copies it to `/app/static`
+where the FastAPI server serves `index.html` at `/` and bundles at `/assets`.

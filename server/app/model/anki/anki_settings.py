@@ -1,4 +1,4 @@
-from mongoengine import Document, StringField, IntField, DictField
+from mongoengine import DictField, Document, IntField, StringField
 
 
 class AnkiSettings(Document):

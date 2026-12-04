@@ -27,13 +27,13 @@ build: ## 🐳 Build docker containers
 
 .PHONY: dev
 dev: build ## 🚀 Start full stack in dev mode (attached)
-	open http://localhost:5000
+	open http://localhost:8000
 	docker compose up japanese-freq
 
 .PHONY: run
 run: ## 🏃 Run full stack in background
 	docker compose up -d
-	open http://localhost:5000
+	open http://localhost:8000
 
 .PHONY: stop
 stop: ## 🛑 Stop all services
@@ -64,7 +64,7 @@ sidecar/run: ## 🤖 Start the MLX-LM sidecar server (Qwen 3.5 9B)
 	@((nohup mlx_lm server --model mlx-community/Qwen3.5-9B-MLX-4bit --host 0.0.0.0 > sidecar.log 2>&1 < /dev/null) &)
 
 .PHONY: server/run
-server/run: ## ⚡ Run server locally with Gunicorn
+server/run: ## ⚡ Run server locally with Uvicorn
 	docker compose up mongodb -d
 	@echo "Waiting for MongoDB to be ready..."
 	@until [ "$$(docker inspect --format='{{.State.Health.Status}}' mongodb)" = "healthy" ]; do \
@@ -80,7 +80,7 @@ server/run: ## ⚡ Run server locally with Gunicorn
 		done; \
 	fi
 	@echo "All systems green. Starting the server..."
-	cd server && gunicorn -w 1 -k eventlet -b 0.0.0.0:5000 app.main:app
+	cd server && uvicorn app.main:app --host 0.0.0.0 --port 8000 --reload --reload-dir app
 
 .PHONY: server/test
 server/test: ## 🧪 Run server tests

@@ -1,6 +1,6 @@
-from collections import defaultdict
 import os
 import re
+from collections import defaultdict
 
 from app.model.content.source_content import SourceContent
 from app.model.japanese_content import JapaneseContent

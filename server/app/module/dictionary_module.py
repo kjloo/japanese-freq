@@ -1,7 +1,8 @@
-import zipfile
-import fugashi
-import os
 import json
+import os
+import zipfile
+
+import fugashi
 
 from app.model.dictionary import Dictionary
 from app.module.logging_module import logger
@@ -44,14 +45,17 @@ def _load_ignore_list() -> set[str]:
     """
     Load the ignore list from a database or file.
     """
-    ignore_list: set[str] = set(word_repository.get_words())
-    if ignore_list:
-        return ignore_list
+    try:
+        ignore_list = set(word_repository.get_words())
+        if ignore_list:
+            return ignore_list
+    except Exception as e:
+        logger.warning(f"Ignore list unavailable from MongoDB: {e}")
 
     if os.path.exists(ignore_list_file):
         with open(ignore_list_file, "r") as f:
-            ignore_list = set(json.load(f))
-    return ignore_list
+            return set(json.load(f))
+    return set()
 
 
 ignore_list: set[str] = _load_ignore_list()

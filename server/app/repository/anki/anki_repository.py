@@ -1,5 +1,6 @@
-from app.model.anki.anki_settings import AnkiSettings
 from bson import ObjectId
+
+from app.model.anki.anki_settings import AnkiSettings
 
 
 class AnkiRepository:

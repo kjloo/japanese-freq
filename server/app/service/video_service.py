@@ -1,12 +1,12 @@
-from flask import Response, request
 import os
 import re
 
-from app.module.file_module import file_manager
-from app.model.content.video_content import VideoContent
+from starlette.responses import Response, StreamingResponse
+
 from app.form.frequency.process_settings import ProcessSettings
-from app.service import subtitle_service
-from app.service import frequency_service
+from app.model.content.video_content import VideoContent
+from app.module.file_module import file_manager
+from app.service import frequency_service, subtitle_service
 
 # Map of file extensions to Content-Type
 CONTENT_TYPE_MAP = {
@@ -15,7 +15,7 @@ CONTENT_TYPE_MAP = {
 }
 
 
-def generate(source: str) -> Response:
+def generate(source: str, range_header: str | None) -> Response:
     """
     Generate video file chunks for streaming with support for seeking.
     """
@@ -29,11 +29,10 @@ def generate(source: str) -> Response:
     content_type = CONTENT_TYPE_MAP.get(file_extension, "application/octet-stream")
 
     # Handle HTTP Range Requests
-    range_header = request.headers.get("Range", None)
     if range_header:
         range_match = re.match(r"bytes=(\d+)-(\d*)", range_header)
         if not range_match:
-            return Response("Invalid Range header", status=400)
+            return Response("Invalid Range header", status_code=400)
 
         start = int(range_match.group(1))
         end = range_match.group(2)
@@ -42,18 +41,23 @@ def generate(source: str) -> Response:
         end = int(end) if end else file_size - 1
 
         if start >= file_size or end >= file_size:
-            return Response("Requested Range Not Satisfiable", status=416)
+            return Response("Requested Range Not Satisfiable", status_code=416)
 
         chunk_size = end - start + 1
         with open(video_path, "rb") as f:
             f.seek(start)
             chunk = f.read(chunk_size)
 
-        response = Response(chunk, status=206, content_type=content_type)
-        response.headers.add("Content-Range", f"bytes {start}-{end}/{file_size}")
-        response.headers.add("Accept-Ranges", "bytes")
-        response.headers.add("Content-Length", str(chunk_size))
-        return response
+        return Response(
+            chunk,
+            status_code=206,
+            media_type=content_type,
+            headers={
+                "Content-Range": f"bytes {start}-{end}/{file_size}",
+                "Accept-Ranges": "bytes",
+                "Content-Length": str(chunk_size),
+            },
+        )
 
     # If no Range header, serve the entire file
     def read_video_chunks(video_path):
@@ -61,10 +65,14 @@ def generate(source: str) -> Response:
             while chunk := f.read(1024 * 1024):  # Read in 1MB chunks
                 yield chunk
 
-    response = Response(read_video_chunks(video_path), content_type=content_type)
-    response.headers.add("Accept-Ranges", "bytes")
-    response.headers.add("Content-Length", str(os.path.getsize(video_path)))
-    return response
+    return StreamingResponse(
+        read_video_chunks(video_path),
+        media_type=content_type,
+        headers={
+            "Accept-Ranges": "bytes",
+            "Content-Length": str(os.path.getsize(video_path)),
+        },
+    )
 
 
 def generate_subtitles(source: str, process_settings: ProcessSettings) -> dict[str]:

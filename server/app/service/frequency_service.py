@@ -1,16 +1,14 @@
 from collections import defaultdict
 
-from app.service import io_service
-from app.service import word_service
 from app.form.frequency.process_settings import ProcessSettings
 from app.model.content.source_content import SourceContent
 from app.model.japanese_content import JapaneseContent
 from app.model.progress import Progress
-from app.module.socket_module import socketio
+from app.module.dictionary_module import dictionary
 from app.module.file_module import file_manager
 from app.module.logging_module import logger
-from app.module.dictionary_module import dictionary
-from app.service import subtitle_service
+from app.module.socket_module import socketio
+from app.service import io_service, subtitle_service, word_service
 
 
 def process_words(process_settings: ProcessSettings):

@@ -1,9 +1,8 @@
-from flask import Blueprint, Response, jsonify
+from fastapi import APIRouter
 
 from app.module.logging_module import logger
 
-# Blueprint for routes
-debug_routes = Blueprint("debug_routes", __name__)
+debug_routes = APIRouter(prefix="/api/debug", tags=["debug"])
 
 
 class Foo:
@@ -17,15 +16,12 @@ class Foo:
         return {"a": self.a, "b": self.b, "c": self.c}
 
 
-@debug_routes.route("/api/debug/serde", methods=["GET"])
-def get_inputs() -> Response:
+@debug_routes.get("/serde")
+def get_inputs():
     logger.debug("Received request for /api/debug/serde")
-    foo = Foo()
-    return jsonify(foo)
+    return Foo()
 
 
-@debug_routes.route("/api/debug/fail", methods=["GET"])
-def get_foo_by_id() -> Response:
-    foo = Foo()
+@debug_routes.get("/fail")
+def get_foo_by_id():
     raise ValueError("This is a test error")
-    return jsonify(foo)

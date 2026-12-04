@@ -1,4 +1,3 @@
-from flask.json.provider import DefaultJSONProvider
 import json
 
 from app.module.logging_module import logger
@@ -17,11 +16,5 @@ def _encode_with_to_dict(obj, parent_default):
 
 # Custom JSON Encoder for json.dumps
 class CustomJSONEncoder(json.JSONEncoder):
-    def default(self, obj):
-        return _encode_with_to_dict(obj, super().default)
-
-
-# Custom JSON Provider for Flask
-class CustomJSONProvider(DefaultJSONProvider):
     def default(self, obj):
         return _encode_with_to_dict(obj, super().default)

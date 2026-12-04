@@ -1,4 +1,4 @@
-class AnkiCardRequest(object):
+class AnkiCardRequest:
     deck_id: int
     deck_name: str
     model_name: str

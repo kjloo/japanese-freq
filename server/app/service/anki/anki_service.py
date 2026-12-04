@@ -1,6 +1,6 @@
-from app.module.logging_module import logger
 from app.gateway.anki import anki_gateway
 from app.gateway.anki.anki_card_request import AnkiCardRequest
+from app.module.logging_module import logger
 
 
 def create_card_in_deck(card: AnkiCardRequest) -> dict[str, int]:
