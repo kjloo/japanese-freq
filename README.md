@@ -1,269 +1,123 @@
-# Japanese Word Frequency
+# Japanese Tutor
 
-A Python project that utilizes MeCab to analyze an SRT file and return the frequency of words.
+Analyze Japanese subtitles and text, track known words, and optionally use
+AnkiConnect, LLM chat, or text-to-speech (TTS).
 
----
+## Quick start
 
-## Overview
-
-This project is designed to be **largely zero-config** using:
-
-- `direnv` for automatic environment management  
-- `pyenv` for Python version control  
-- `make` for command orchestration  
-- `docker` for containerized execution  
-- `pre-commit` for automatic code quality enforcement  
-
-Once set up, most environment steps happen automatically when you enter the project directory, and code formatting/linting runs automatically on every commit.
-
----
-
-## System Setup
-
-### macOS Dependencies
+Run `make` (or `make help`) from the repo root to see all commands. Both
+workflows need Git LFS, Make, and a running Docker Engine or Docker Desktop
+with Compose 2.24+.
 
 ```sh
-brew install direnv mecab mecab-ipadic git-lfs pyenv pre-commit
-```
-
----
-
-## One-Time Setup
-
-### 1. Configure Shell for `direnv`
-
-Add to your shell config (`~/.zshrc` or `~/.bash_profile`):
-
-```sh
-eval "$(direnv hook zsh)"
-```
-
-Restart your shell after this.
-
----
-
-### 2. Initialize Project
-
-```sh
+git clone https://github.com/kjloo/japanese-tutor.git
+cd japanese-tutor
 git lfs install
-git lfs pull
-direnv allow
+git lfs pull                         # pulls the two dictionary archives (~510 MB)
 ```
 
----
-
-### 3. Install Git Hooks (pre-commit)
-
-After cloning the repo:
+### Docker (no local Python or Node needed)
 
 ```sh
-pre-commit install
+make docker/run                      # build and start UI, API, and MongoDB
+# Open http://localhost:8000
+make docker/logs                     # optional: follow service logs
+make docker/stop                     # stop, retaining MongoDB data
 ```
 
-This installs git hooks that automatically run:
+`make docker/build` only builds the bundled UI/API image.
+`make infra/up` runs just MongoDB, for local development. The UI is built into
+the API image, so it does not need a second container. The Python, Node,
+and MongoDB base images support Linux amd64 and arm64; Compose uses the host's
+architecture by default (including arm64 on Apple Silicon Docker Desktop).
+The first start extracts the UniDic archive into `dictionaries/unidic/` and
+can take a little longer.
 
-- Client formatting (Prettier)
-- Client linting (ESLint auto-fix)
-- Server formatting (Black)
-- Server linting (Ruff auto-fix)
+The app and MongoDB ports bind to loopback by default. For a remote machine,
+use a private SSH tunnel or put the app behind an authenticated HTTPS reverse
+proxy that forwards WebSockets; do not expose this development stack directly
+to the internet. To change the published app port, copy `.env.example` to
+`.env` and set `SERVER_PORT` for Docker. To override the development MongoDB
+credentials, set both `MONGO_USER` and `MONGO_PASSWORD` **before** creating the
+database volume; changing these alone will not update users in an existing
+volume.
 
----
+### Local development (hot reload)
 
-## What Happens Automatically
-
-When you `cd` into the project, `.envrc` will:
-
-### Python Environment
-- Install `pyenv` (if missing)
-- Install Python **3.13.13** (if missing)
-- Create and activate a project-local virtual environment
-
-### Dependencies
-- Automatically install/update `requirements.txt` when it changes
-
-### VS Code Integration
-- Auto-configure `.vscode/settings.json` with:
-  - Correct Python interpreter
-  - Test configuration
-  - Import paths
-
-### Environment Variables
-- Set `VIRTUAL_ENV` automatically
-
----
-
-## Code Quality (Pre-commit)
-
-On every commit, the following runs automatically:
-
-### Client (TypeScript)
-- Prettier formatting
-- ESLint with auto-fix
-
-### Server (Python)
-- Black formatting
-- Ruff linting with auto-fix
-
-If fixes are applied, files will be updated automatically and you may need to re-stage them before committing.
-
----
-
-## Configuration
-
-### Environment File
+Install **Python 3.13**, **Node.js 24** (includes npm), FFmpeg, and C/C++
+build tools for Python packages that build from source. On Ubuntu, for
+example, install `build-essential make git-lfs ffmpeg` with apt and use a
+Python/Node version manager if the system versions are older. On macOS,
+install the Xcode command line tools (`xcode-select --install`) and
+`git-lfs ffmpeg python@3.13 node@24` with Homebrew. Make sure `python3.13`
+and `node` are on your PATH. You can also pass `PYTHON=/path/to/python3.13`
+to `make setup`.
 
 ```sh
-cp .env.example .env
+make setup                           # or make server/setup / make client/setup
+make dev                             # API + Vite locally, MongoDB in Docker
+# Open http://localhost:5173 (API: http://localhost:8000/docs)
+# Ctrl-C stops the web processes; make stop also stops MongoDB.
 ```
 
-### Ignore List
+In separate terminals, use `make server/run` for just the API (starts MongoDB)
+and `make client/run` for just Vite (uses an API at `http://127.0.0.1:8000`).
+Use `make run` for the local stack in the background; logs are in
+`.direnv/run/` and `make stop` shuts it down. Stop the Docker app before
+starting the local API if both use port 8000.
+
+Add media under `input/<name>/` (a video with matching subtitles, or a text
+file), then restart the API to discover new inputs. Generated files go in
+`output/`. Both setups use the repo-root data paths; local setup links them
+from `server/` without overwriting any existing paths from older checkouts.
+To seed the ignore list from the example, copy `.ignorelist.example` to
+`.ignorelist.json` before starting the server.
+
+### Direnv and pre-commit (optional)
+
+Install `direnv` and `pre-commit` using your package manager. Add
+`eval "$(direnv hook bash)"` to `~/.bashrc` (or use `zsh` and `~/.zshrc`).
+Run `direnv allow` in the repo to load optional `.env` settings and activate the
+virtual environment made by `make server/setup`. Entering the directory does
+not install packages or modify editor settings. Rerun `make server/setup`
+when Python requirements change.
 
 ```sh
-cp .ignorelist.example .ignorelist.json
+make hooks/install                   # once after make setup
+make quality                         # run hooks against all tracked files
+make server/test                     # needs Docker for MongoDB test containers
+make client/test
 ```
 
----
+The hooks use the installed versions of Ruff, Black, ESLint, and Prettier and
+only process matching staged files at commit time. Re-stage any auto-fixes.
 
-## Input Files
+### Optional chat, TTS, and Anki
 
-Place your media files here:
+The web stack does not wait for model downloads or sidecars. On Apple Silicon
+with macOS 14 or newer, run the MLX sidecars in separate terminals if you need
+local inference:
 
 ```sh
-mkdir -p input/anime
+make sidecar/setup                   # independent environment for MLX
+make sidecar/run                     # LLM chat, port 8080
+make tts-sidecar/run                 # speech, port 8081
 ```
 
-- Add `.mp4` and matching `.srt` files
+For a remote provider, set `LLM_SERVER_URL` / `TTS_SERVER_URL` in `.env` for
+local development, or `DOCKER_LLM_SERVER_URL` / `DOCKER_TTS_SERVER_URL` for
+Compose. Docker defaults to `host.docker.internal` instead of the container's
+loopback; the sidecar must listen on an address Docker can reach. The MLX
+targets bind to loopback by default; only change `MLX_HOST` on a trusted
+network. For hosted chat, set `LLM_PROVIDER=openrouter` and
+`OPENROUTER_API_KEY` in `.env`. For TTS voice cloning, run the backend and
+speech sidecar on the same host, where both can use the same absolute paths
+to the reference files under `my_dataset/` (`train.jsonl` and WAVs).
 
----
-
-## Development Commands
-
-Use `make help` to see all available commands.
-
----
-
-## Quick Start
-
-### Initial Setup
-
-```sh
-make setup
-```
-
-This will:
-
-- Prepare server directories  
-- Sync input/output files  
-- Copy dictionaries  
-- Install Python dependencies  
-- Install client dependencies  
-- Install pre-commit hooks  
-
----
-
-## Running the App
-
-### Run Full Stack (Docker - Background)
-
-```sh
-make run
-```
-
-- Starts all services in the background  
-- Opens: http://localhost:8000  
-
----
-
-### Run Full Stack (Dev Mode - Attached Logs)
-
-```sh
-make dev
-```
-
----
-
-### Stop Services
-
-```sh
-make stop
-```
-
----
-
-## Local Development
-
-### Run Server (Local Python)
-
-```sh
-make server/run
-```
-
-- Starts MongoDB via Docker  
-- Waits for it to become healthy  
-- Runs Gunicorn server locally  
-
----
-
-### Run Client
-
-```sh
-make client/run
-```
-
----
-
-## Testing
-
-### Run Server Tests
-
-```sh
-make server/test
-```
-
----
-
-## Formatting
-
-### Format All Code
-
-```sh
-make format
-```
-
-### Individually
-
-```sh
-make server/format
-make client/format
-```
-
----
-
-## Linting (Manual)
-
-```sh
-make client/lint
-make server/lint
-make quality
-```
-
----
-
-## Docker Commands
-
-### Build Containers
-
-```sh
-make build
-```
-
-### Run Containers
-
-```sh
-make run
-```
-
----
+Anki is optional; install AnkiConnect in a running Anki instance for deck
+integration. The default host is localhost when running locally and
+`host.docker.internal` in Compose. Use `ANKI_SERVER_URL` or
+`DOCKER_ANKI_SERVER_URL` to override it.
 
 ## Server Architecture
 
@@ -327,59 +181,3 @@ The client is a **React/TypeScript application** built with:
 - **Shared Data**: Dictionaries in `dictionaries/`, media in `input/` and `output/`
 - **API Communication**: Client ↔ Server via REST API and SocketIO
 - **Build System**: Unified `Makefile` orchestrates both stacks
-
----
-
-## Notes
-
-- No need to manually activate a virtual environment (`direnv` handles it)
-- No need to manually install Python (`pyenv` handles it)
-- Dependencies auto-update when `requirements.txt` changes
-- VS Code setup is automatic
-- Code formatting and linting are enforced automatically via pre-commit
-
----
-
-## Project Structure (Simplified)
-
-```
-.
-├── client/          # React/TypeScript frontend
-├── server/          # FastAPI/Python backend
-├── input/           # Media files (SRT/MP4)
-├── output/          # Analysis results
-├── dictionaries/    # Language data for MeCab
-├── .envrc           # direnv configuration
-├── .pre-commit-config.yaml
-├── Makefile         # Unified command interface
-```
-
----
-
-## Troubleshooting
-
-### direnv not loading
-
-```sh
-direnv allow
-```
-
-### pre-commit not running
-
-```sh
-pre-commit install
-pre-commit run --all-files
-```
-
-### Python version issues
-
-```sh
-pyenv install 3.13.13
-```
-
-### Rebuild environment
-
-```sh
-rm -rf .direnv
-direnv allow
-```

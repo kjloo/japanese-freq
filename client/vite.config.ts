@@ -5,7 +5,12 @@ import react from '@vitejs/plugin-react'
 export default defineConfig({
   plugins: [react()],
   server: {
+    strictPort: true,
     proxy: {
+      '/socket.io': {
+        target: 'http://127.0.0.1:8000',
+        ws: true,
+      },
       '/api': {
         target: 'http://127.0.0.1:8000',
         changeOrigin: true, // This will change the origin of the request to the target

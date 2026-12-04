@@ -1,3 +1,6 @@
+import os
+
+
 class AnkiConfig:
     def __init__(self, config: dict[str]):
         """
@@ -16,4 +19,4 @@ class AnkiConfig:
 
         :return: The Anki server URL.
         """
-        return f"{self.host}:{self.port}"
+        return os.getenv("ANKI_SERVER_URL", f"{self.host}:{self.port}")

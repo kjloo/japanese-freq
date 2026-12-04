@@ -6,6 +6,7 @@ import {
   act,
 } from "@testing-library/react";
 import { vi } from "vitest";
+import { io } from "socket.io-client";
 
 // Create mock functions at module scope (hoisted with vi.mock)
 const mockOn = vi.fn();
@@ -41,6 +42,7 @@ describe("WordCheckForm", () => {
 
   test("shows waiting message initially", () => {
     render(<WordCheckForm />);
+    expect(io).toHaveBeenCalledWith();
     expect(screen.getByText(/waiting for a word/i)).toBeInTheDocument();
   });
 

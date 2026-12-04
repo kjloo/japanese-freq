@@ -2,25 +2,25 @@ repos:
   - repo: local
     hooks:
       - id: client-lint
-        name: Client Lint (ESLint Auto-Fix)
-        entry: make client/lint
+        name: ESLint (client)
+        entry: client/node_modules/.bin/eslint --config client/eslint.config.js --report-unused-disable-directives --fix
         language: system
-        pass_filenames: false
+        files: ^client/.*\.tsx?$
 
       - id: client-format
-        name: Client Format (Prettier)
-        entry: make client/format
+        name: Prettier (client source)
+        entry: client/node_modules/.bin/prettier --write
         language: system
-        pass_filenames: false
+        files: ^client/src/.*\.(ts|tsx|css|md|json)$
 
       - id: server-lint
-        name: Server Lint (Ruff)
-        entry: make server/lint
+        name: Ruff (server)
+        entry: .direnv/python-3.13/bin/ruff check --fix
         language: system
-        pass_filenames: false
+        files: ^server/.*\.py$
 
       - id: server-format
-        name: Server Format (Black)
-        entry: make server/format
+        name: Black (server)
+        entry: .direnv/python-3.13/bin/black
         language: system
-        pass_filenames: false
+        files: ^server/.*\.py$

@@ -201,5 +201,8 @@ def register_all_blueprints(app: FastAPI):
     if INDEX_FILE.is_file():
 
         @app.get("/", include_in_schema=False)
+        @app.get("/mine", include_in_schema=False)
+        @app.get("/chat", include_in_schema=False)
+        @app.get("/tts", include_in_schema=False)
         def home() -> FileResponse:
             return FileResponse(INDEX_FILE)
