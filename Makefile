@@ -9,12 +9,12 @@ UVICORN := "$(VENV)/bin/uvicorn" app.main:app --host 127.0.0.1 --port 8000 --rel
 COMPOSE := docker compose
 
 .PHONY: help setup data/setup dev run stop infra/up build docker/build docker/run docker/stop docker/logs
-.PHONY: server/setup server/run server/test server/lint server/format server/clean
+.PHONY: server/setup server/run server/test server/test/unit server/test/functional server/test/integration server/lint server/format server/clean
 .PHONY: client/setup client/run client/test client/lint client/format client/clean
 .PHONY: sidecar/setup sidecar/run tts-sidecar/run hooks/install quality format clean
 
 help: ## Show available commands
-	@awk '/^[a-zA-Z_\/.-]+:.*## / { split($$0, a, "## "); sub(/:.*/, "", a[1]); printf "  %-20s %s\n", a[1], a[2] }' Makefile
+	@awk '/^[a-zA-Z_\/.-]+:.*## / { split($$0, a, "## "); sub(/:.*/, "", a[1]); printf "  %-24s %s\n", a[1], a[2] }' Makefile
 
 setup: server/setup client/setup ## Install dependencies for local development
 
@@ -93,8 +93,17 @@ server/run: infra/up ## Run the local API with MongoDB and hot reload
 server/serve:
 	cd server && $(UVICORN)
 
-server/test: ## Run server tests (requires Docker for MongoDB integration tests)
-	cd server && "$(VENV)/bin/pytest" -vv
+server/test: ## Run all server tests (integration needs Docker); ARGS=... passes pytest args
+	cd server && "$(VENV)/bin/pytest" -vv $(ARGS)
+
+server/test/unit: ## Run server unit tests (one test file per app/ file, no Docker)
+	cd server && "$(VENV)/bin/pytest" -vv tests/unit $(ARGS)
+
+server/test/functional: ## Run server functional tests (several modules together, no Docker)
+	cd server && "$(VENV)/bin/pytest" -vv tests/functional $(ARGS)
+
+server/test/integration: ## Run server integration tests (real MongoDB, needs Docker)
+	cd server && "$(VENV)/bin/pytest" -vv tests/integration $(ARGS)
 
 server/lint: ## Lint and auto-fix server code (Ruff)
 	cd server && PATH="$(VENV)/bin:$$PATH" ruff check . --fix

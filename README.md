@@ -99,7 +99,8 @@ when Python requirements change.
 ```sh
 make hooks/install                   # once after make setup
 make quality                         # run hooks against all tracked files
-make server/test                     # needs Docker for MongoDB test containers
+make server/test                     # all server tests; integration needs Docker
+make server/test/unit                # or functional / integration (server/tests/README.md)
 make client/test
 ```
 

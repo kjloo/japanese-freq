@@ -127,8 +127,9 @@ Below are reference implementations (golden files) that illustrate how the core 
 Use these files as “golden” references when extending the codebase with new routes, services, forms, or repositories. The patterns (router registration, BaseForm inheritance, repository usage) are consistent throughout the project.
 
 ### Testing Requirements
-- Unit tests using pytest/mocker under `server/tests/` (one file per controller in `tests/controller/`)
+- Unit tests under `server/tests/unit/`, mirroring `app/` (one `test_<name>.py` per `app/` file)
+- Functional tests (several modules together) under `server/tests/functional/`
+- Integration tests (real MongoDB in Docker) under `server/tests/integration/`
 - `fastapi.testclient.TestClient` fixtures provided by `server/tests/conftest.py`
-- Integration tests via `make server/test`
 - Cover error handling patterns
 - Enforce module structure

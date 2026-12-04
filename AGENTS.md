@@ -75,11 +75,18 @@ make format         # both formatters
   `.agents/skills/specs-and-plans/SKILL.md`.
 
 ## Testing
-- Run `make server/test` and `make client/test` to verify all unit tests
+- Run `make server/test` and `make client/test` to verify all tests
   pass before committing.
-- Server tests live under `server/tests/` (controller/service/gateway
-  mirror the `app/` tree).
-- Client tests live alongside source in `client/src/**/__tests__/`.
+- Server tests live under `server/tests/`, split by type (see
+  `server/tests/README.md`):
+  - `unit/` mirrors `app/` one-to-one: `app/<path>/<name>.py` is tested by
+    `tests/unit/<path>/test_<name>.py` (`make server/test/unit`, no Docker).
+  - `functional/` exercises several modules together in-process, e.g. an
+    API route through its service (`make server/test/functional`).
+  - `integration/` runs against real infrastructure such as MongoDB in
+    Docker (`make server/test/integration`).
+- Client tests live alongside source in `client/src/**/__tests__/`, named
+  after the file they test (`WordCheckForm.tsx` -> `WordCheckForm.test.tsx`).
 - **Development requires that both server and client tests pass before
   committing.**
 - Lint (`make server/lint`, `make client/lint`) and format
