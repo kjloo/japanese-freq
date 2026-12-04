@@ -16,7 +16,7 @@
     "docker:build": "npm-run-all --parallel docker:build:*",
     "docker:build:server": "docker build . -f Dockerfile -t japanse-freq-server",
     "docker:push": "docker tag japanse-freq-server:latest tinkermonkey808/japanse-freq-server:latest && docker push tinkermonkey808/japanse-freq-server:latest",
-    "docker:compose": "docker compose up",
+    "docker:compose": "make -C .. docker/run",
     "docker:clean": "docker compose down & docker system prune -f",
     "preview": "vite preview",
     "lint": "eslint . --ext ts,tsx --report-unused-disable-directives --fix",
