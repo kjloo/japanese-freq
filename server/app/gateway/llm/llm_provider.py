@@ -25,11 +25,3 @@ class LLMProvider(ABC):
 
         :return: True if the provider is available, False otherwise.
         """
-
-    @abstractmethod
-    def get_provider_name(self) -> str:
-        """
-        Get the name of the provider.
-
-        :return: Provider name (e.g., "mlx", "openrouter").
-        """

@@ -11,10 +11,10 @@ Docker Engine or Docker Desktop with Compose 2.24+. Install Git LFS and run
 `git lfs install` once before cloning. The dictionary downloads are about
 510 MB.
 
-The quickstarts select word-frequency-only mode as added by
-[#49](https://github.com/kjloo/japanese-tutor/pull/49). Until that PR lands
-in your checkout, omit `LLM_PROVIDER=none`; the core app still runs without
-sidecars.
+Word-frequency-only mode is the default. No configuration, model servers,
+or API keys are needed, and Chat and TTS are disabled in the UI and API.
+If you've already configured a provider, pass `LLM_PROVIDER=none` on
+the launch command to use word-frequency-only mode instead.
 
 **Fastest setup — Docker** (UI, API, and MongoDB; no host Python or Node):
 
@@ -22,7 +22,7 @@ sidecars.
 git clone https://github.com/kjloo/japanese-tutor.git
 cd japanese-tutor
 git lfs pull
-make docker/run LLM_PROVIDER=none
+make docker/run
 ```
 
 Open **http://localhost:8000**. Stop with `make docker/stop`; it keeps MongoDB
@@ -41,7 +41,7 @@ git clone https://github.com/kjloo/japanese-tutor.git
 cd japanese-tutor
 git lfs pull
 make setup
-make dev LLM_PROVIDER=none
+make dev
 ```
 
 Open **http://localhost:5173** (API docs: http://localhost:8000/docs).
@@ -60,10 +60,8 @@ From the repo root, after fetching the dictionaries where required:
 | MongoDB only | `make infra/up` | Starts only MongoDB, on `127.0.0.1:27017` by default. No Python, Node, or dictionaries needed. |
 | Container image only | `make docker/build` | Builds the bundled UI/API image without starting services. There is no separate client container. |
 
-After #49, select an LLM mode when launching the API by itself or in the
-background, either on the command line (for example,
-`make server/run LLM_PROVIDER=none`) or in `.env` (see
-[Choosing an LLM mode](#choosing-an-llm-mode)).
+To enable model features in either launch mode, select a provider on the
+command line or in `.env` (see [Choosing an LLM mode](#choosing-an-llm-mode)).
 
 Use `make help` to discover commands. Stop the Docker app before starting a
 local API on the same port. For the Compose stack, use `make docker/logs` to
@@ -140,12 +138,9 @@ AnkiConnect must listen on an address reachable from the API.
 
 ### Choosing an LLM mode
 
-This selector lands with [#49](https://github.com/kjloo/japanese-tutor/pull/49).
-
-Before starting the app, set `LLM_PROVIDER` in the root `.env` or choose
-it on the launch command. A fresh copy of [`.env.example`](.env.example)
-explicitly selects `none`; add the setting to an existing `.env` rather
-than overwriting it.
+To enable model features, set `LLM_PROVIDER` in the root `.env` or choose
+it on the launch command. If unset and no YAML provider is selected, the
+app uses `none`. No configuration file needs to be copied.
 
 | Mode | Local command | Setup |
 | --- | --- | --- |
@@ -162,8 +157,11 @@ and database run in Docker, but the providers do not. For MLX and Ollama,
 must listen on an address Docker can reach; use a trusted network.
 
 A command-line selection overrides `.env`, and the environment overrides
-YAML `llm.provider`. Restart to change modes. Startup rejects missing or
-invalid configuration but does not wait for model servers. A provider
+YAML `llm.provider`. Only the selected provider's settings are read from
+`llm.mlx`, `llm.ollama`, or `llm.openrouter` in YAML; environment overrides
+are listed in [`.env.example`](.env.example). Restart to change modes.
+Startup rejects unknown providers and missing or invalid settings for
+the selected provider but does not wait for model servers. A provider
 outage does not switch modes automatically.
 
 With a provider selected, open **Chat** (`/chat`) and send a message.
@@ -257,4 +255,5 @@ Plans for the Product Engineer (not changes to today's behavior):
 
 - [Verify live OpenRouter inference locally and in Compose](plans/verify-openrouter-setup.md).
 - [Verify the cross-platform core stack and live Ollama inference](plans/verify-cross-platform-core-stack.md).
+- [Provide a one-of example config for LLM providers](plans/llm-provider-example-config.md).
 - Related TTS work: [reduce clipping on short Japanese sentences](plans/fix-last-mora-clipping.md).

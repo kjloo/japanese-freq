@@ -3,6 +3,7 @@ from unittest.mock import MagicMock, patch
 import pytest
 
 from app.gateway.llm import llm_gateway
+from app.module.config.llm_config import LLMProviderType
 
 
 @patch("app.gateway.llm.llm_gateway.llm_provider")
@@ -49,7 +50,7 @@ def test_is_available(mock_provider):
 @patch("app.gateway.llm.llm_gateway.llm_provider")
 def test_get_provider_info(mock_provider, mock_config):
     # Setup mock data
-    mock_provider.get_provider_name.return_value = "MLX_Provider"
+    mock_config.provider = LLMProviderType.MLX
     mock_provider.is_loaded.return_value = True
 
     mock_config.temperature = 0.7
@@ -60,7 +61,16 @@ def test_get_provider_info(mock_provider, mock_config):
     info = llm_gateway.get_provider_info()
 
     # Assert
-    assert info["provider"] == "MLX_Provider"
+    assert info["provider"] is LLMProviderType.MLX
     assert info["available"] is True
     assert info["config"]["temperature"] == 0.7
     assert info["config"]["timeout"] == 30
+
+
+@patch("app.gateway.llm.llm_gateway.llm_config")
+@patch("app.gateway.llm.llm_gateway.llm_provider", None)
+def test_provider_info_for_none_mode(mock_config):
+    mock_config.provider = LLMProviderType.NONE
+    info = llm_gateway.get_provider_info()
+    assert info["provider"] is LLMProviderType.NONE
+    assert info["available"] is False

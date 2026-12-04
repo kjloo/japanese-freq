@@ -1,0 +1,9 @@
+.unavailable {
+  display: grid;
+  gap: 0.75em;
+  text-align: center;
+}
+
+.unavailable p {
+  margin: 0;
+}

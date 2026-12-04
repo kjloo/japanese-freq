@@ -11,6 +11,8 @@ def generate(prompt: str, system_prompt: str, max_tokens: int) -> str | None:
     :param max_tokens: Maximum tokens to generate.
     :return: Generated text or None if failed.
     """
+    if llm_provider is None:
+        return None
     logger.debug(f"LLM Gateway: Generating with prompt: {prompt[:50]}...")
     response = llm_provider.generate(prompt, system_prompt, max_tokens)
     if response:
@@ -24,7 +26,7 @@ def is_available() -> bool:
 
     :return: True if the provider is responsive, False otherwise.
     """
-    return llm_provider.is_loaded()
+    return llm_provider is not None and llm_provider.is_loaded()
 
 
 def get_provider_info() -> dict:
@@ -34,7 +36,7 @@ def get_provider_info() -> dict:
     :return: Dictionary with provider information.
     """
     return {
-        "provider": llm_provider.get_provider_name(),
+        "provider": llm_config.provider,
         "available": is_available(),
         "config": {
             "temperature": llm_config.temperature,

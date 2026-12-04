@@ -22,7 +22,6 @@ INDEX_FILE = STATIC_DIR / "index.html"
 
 # Generated TTS audio (server/output locally, /server/output in Docker)
 OUTPUT_DIR = Path(__file__).resolve().parents[2] / "output"
-OUTPUT_DIR.mkdir(parents=True, exist_ok=True)
 
 
 @asynccontextmanager
@@ -160,35 +159,42 @@ initialize_mongo_connection()
 def register_all_blueprints(app: FastAPI):
     from app.controller.admin_controller import admin_routes
     from app.controller.anki_controller import anki_routes
-    from app.controller.dataset_controller import dataset_routes
     from app.controller.debug_controller import debug_routes
     from app.controller.frequency_controller import frequency_routes
-    from app.controller.generate_controller import generate_routes
     from app.controller.io_controller import io_routes
-    from app.controller.language_controller import language_routes
-    from app.controller.llm_controller import llm_routes
+    from app.controller.system_controller import system_routes
     from app.controller.video_controller import video_routes
     from app.controller.word_controller import word_routes
+
+    model_features_enabled = config.LLM_CONFIG.model_features_enabled
 
     routers = [
         admin_routes,
         anki_routes,
-        dataset_routes,
         debug_routes,
         frequency_routes,
-        generate_routes,
         io_routes,
-        language_routes,
-        llm_routes,
+        system_routes,
         word_routes,
         video_routes,
     ]
+
+    if model_features_enabled:
+        from app.controller.dataset_controller import dataset_routes
+        from app.controller.generate_controller import generate_routes
+        from app.controller.language_controller import language_routes
+        from app.controller.llm_controller import llm_routes
+
+        routers.extend([dataset_routes, generate_routes, language_routes, llm_routes])
+
     # Register all routers
     for router in routers:
         app.include_router(router)
 
-    # Serve generated MP3s so the client can play and download them.
-    app.mount("/api/output", StaticFiles(directory=OUTPUT_DIR), name="output")
+    if model_features_enabled:
+        # Serve generated MP3s so the client can play and download them.
+        OUTPUT_DIR.mkdir(parents=True, exist_ok=True)
+        app.mount("/api/output", StaticFiles(directory=OUTPUT_DIR), name="output")
 
     # Serve the built client (available in the Docker image)
     if (STATIC_DIR / "assets").is_dir():
@@ -202,7 +208,9 @@ def register_all_blueprints(app: FastAPI):
 
         @app.get("/", include_in_schema=False)
         @app.get("/mine", include_in_schema=False)
-        @app.get("/chat", include_in_schema=False)
-        @app.get("/tts", include_in_schema=False)
         def home() -> FileResponse:
             return FileResponse(INDEX_FILE)
+
+        if model_features_enabled:
+            app.add_api_route("/chat", home, include_in_schema=False)
+            app.add_api_route("/tts", home, include_in_schema=False)
