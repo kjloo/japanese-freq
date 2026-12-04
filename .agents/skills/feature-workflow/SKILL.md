@@ -44,6 +44,10 @@ skip the plan file.
   `server/app/gateway/<domain>/` (provider pattern), config in
   `server/app/module/config/`. Match existing style — ruff + black
   enforced by pre-commit.
+- **Server logging:** No raw `print()`. Use `logger` from
+  `app.module.logging_module` at the appropriate level: debug for
+  diagnostics, info for significant normal events, warning for unexpected
+  recoverable conditions, and error for failed operations.
 - **Client:** source under `client/src/` (Vite, TypeScript, CSS
   Modules). Match existing module structure; eslint + prettier enforced
   by pre-commit.
