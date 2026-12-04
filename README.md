@@ -33,6 +33,13 @@ architecture by default (including arm64 on Apple Silicon Docker Desktop).
 The first start extracts the UniDic archive into `dictionaries/unidic/` and
 can take a little longer.
 
+`make docker/run` runs the app with your UID and GID so shared files stay
+writable from the local API. If you run Compose directly, export
+`APP_USER="$(id -u):$(id -g)"` first. With rootless Docker, use
+`APP_USER=0:0 make docker/run` if your engine maps the host user to container
+root. If an older rootful Docker run left root-owned files, restore ownership
+of the affected files before switching between Docker and local development.
+
 The app and MongoDB ports bind to loopback by default. For a remote machine,
 use a private SSH tunnel or put the app behind an authenticated HTTPS reverse
 proxy that forwards WebSockets; do not expose this development stack directly

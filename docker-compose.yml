@@ -1,6 +1,7 @@
 services:
   japanese-freq:
     build: .
+    user: "${APP_USER:-0:0}"
     depends_on:
       mongodb:
         condition: service_healthy

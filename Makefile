@@ -4,6 +4,7 @@ PYTHON ?= python3.13
 VENV := $(CURDIR)/.direnv/python-3.13
 MLX_VENV := $(CURDIR)/.direnv/mlx
 MLX_HOST ?= 127.0.0.1
+APP_USER ?= $(shell id -u):$(shell id -g)
 UVICORN := "$(VENV)/bin/uvicorn" app.main:app --host 127.0.0.1 --port 8000 --reload --reload-dir app $(if $(wildcard .env),--env-file ../.env)
 COMPOSE := docker compose
 
@@ -53,7 +54,7 @@ docker/build: ## Build the bundled web image for the current CPU architecture
 	$(COMPOSE) build
 
 docker/run: data/setup ## Build and start the web app + MongoDB in Docker
-	$(COMPOSE) up --build -d --wait --wait-timeout 180
+	APP_USER="$(APP_USER)" $(COMPOSE) up --build -d --wait --wait-timeout 180
 
 docker/logs: ## Follow Docker Compose logs
 	$(COMPOSE) logs -f
