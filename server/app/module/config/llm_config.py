@@ -38,16 +38,3 @@ class LLMConfig:
         self.temperature = float(llm_config.get("temperature", 0.7))
         self.max_tokens = int(llm_config.get("max_tokens", 2000))
         self.timeout = int(llm_config.get("timeout", 120))
-
-    def validate(self) -> bool:
-        """
-        Validate the configuration for the selected provider.
-
-        :return: True if valid, False otherwise.
-        """
-        if self.provider == "mlx":
-            return bool(self.mlx_server_url)
-        elif self.provider == "openrouter":
-            return bool(self.openrouter_api_key)
-        else:
-            return False
