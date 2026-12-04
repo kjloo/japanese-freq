@@ -55,6 +55,7 @@ Progress is emitted on the `progress` socket event.
 Subtitle analysis includes the final cue even without a trailing blank line.
 
 - **Body**: `{"inputs": string[], "word_check": bool, "freq_min": int, "requires_definition": bool, "min_word_length": int}`
+- **Word Check**: When enabled, the body must also include `word_check_sid`, the connected Socket.IO session ID that receives prompts and answers them.
 - **Response**: `{"status": "started"}`
 
 ### GET /api/word/ignore-list/export → POST
@@ -175,8 +176,8 @@ Debug endpoint that raises `ValueError` → `400`.
 |-------|-----------|---------|---------|
 | `progress` | server → client | `{"progress": float}` | Percent complete during `/api/frequency/process` |
 | `word_check` | server → client | `{"word": string, "frequency": int, "definition": object}` | Ask the user whether they know a word |
-| `word_response` | client → server | `{"word": string, "answer": bool}` | User's answer; `true` adds the word to the ignore list |
-| `word_check_complete` | server → client | `{}` | Word check phase finished |
+| `word_response` | client → server | `{"word": string, "answer": bool}` | Answer from the prompted socket for its current word; `true` adds the word to the ignore list |
+| `word_check_complete` | server → client | `{}` | Word check phase finished for all selected Mine inputs; video playback does not emit it |
 
 ## Error mapping
 | Exception | Status | Body |

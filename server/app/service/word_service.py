@@ -1,11 +1,15 @@
 import json
-from threading import Event
+from queue import Queue
+from threading import Lock
 
 from app.module.dictionary_module import ignore_list, ignore_list_file
 from app.module.logging_module import logger
 from app.module.socket_module import socketio
 from app.repository.word.word_repository import word_repository
 from app.service.anki import anki_service
+
+_pending_responses: dict[str, tuple[str, Queue[bool]]] = {}
+_pending_lock = Lock()
 
 
 def get_ignore_list() -> set[str]:
@@ -44,42 +48,49 @@ def export_to_file() -> list[str]:
     return list(ignore_list)
 
 
-def ask_user(content: dict) -> dict:
+@socketio.on("word_response")
+def _handle_response(sid: str, response: dict) -> None:
+    if not isinstance(response, dict) or not isinstance(response.get("answer"), bool):
+        return
+
+    with _pending_lock:
+        pending = _pending_responses.get(sid)
+        if pending is None or response.get("word") != pending[0]:
+            return
+        del _pending_responses[sid]
+        pending[1].put_nowait(response["answer"])
+
+
+def ask_user(content: dict, sid: str) -> dict:
     """
     Asks user if they already know the word and waits for their response.
     Removes words with a True response from the data dictionary and adds them to the ignore list file.
     """
-    response_event = Event()  # Event to wait for user response
-
-    def handle_response(response: dict):
-        """
-        Callback to handle user response from the client.
-        """
-        word = response.get("word")
-        answer = response.get("answer")
-
-        if answer:  # If the user knows the word (True)
-            # Remove the word from the data dictionary
-            content.pop(word, None)
-            _update_ignore_list([word])
-
-        response_event.set()  # Signal that the response has been received
-
-    # Register a temporary SocketIO event listener for 'response'
-    socketio.on_event("word_response", handle_response)
-
     for word in list(content.keys()):
         logger.debug(f"Requesting user input for word: {word}")
-        socketio.emit(
-            "word_check",
-            {
-                "word": word,
-                "frequency": content[word]["frequency"],
-                "definition": content[word]["definition"],
-            },
-        )
-        response_event.clear()  # Reset the event
-        response_event.wait()  # Wait for the user to respond
+        response: Queue[bool] = Queue(maxsize=1)
+        with _pending_lock:
+            if sid in _pending_responses:
+                raise RuntimeError("Word Check is already waiting for this socket.")
+            _pending_responses[sid] = (word, response)
+
+        try:
+            socketio.emit(
+                "word_check",
+                {
+                    "word": word,
+                    "frequency": content[word]["frequency"],
+                    "definition": content[word]["definition"],
+                },
+                to=sid,
+            )
+            if response.get():
+                content.pop(word, None)
+                _update_ignore_list([word])
+        finally:
+            with _pending_lock:
+                if _pending_responses.get(sid) == (word, response):
+                    del _pending_responses[sid]
 
     return content
 

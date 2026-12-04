@@ -11,7 +11,7 @@ from app.module.socket_module import socketio
 from app.service import io_service, subtitle_service, word_service
 
 
-def process_words(process_settings: ProcessSettings):
+def process_words(process_settings: ProcessSettings, word_check_sid: str | None):
     logger.debug(f"Processing Words: {process_settings}")
     progress: Progress = Progress()
 
@@ -25,11 +25,14 @@ def process_words(process_settings: ProcessSettings):
         logger.debug(f"Processing file: {sc.get_name()}")
         short_dict = _process_input(
             sc,
-            process_settings.word_check,
             process_settings.freq_min,
             process_settings.requires_definition,
             process_settings.min_word_length,
         )
+        if word_check_sid is not None:
+            short_dict = word_service.ask_user(short_dict, word_check_sid)
+        if processed == len(pending_process):
+            socketio.emit("word_check_complete", {})
         data = sc.download_media(short_dict)
         io_service.write_to_json(data, sc.get_output_file())
         progress.update_progress(processed / len(pending_process))
@@ -40,31 +43,25 @@ def process_video(process_settings: ProcessSettings) -> dict:
     logger.debug(f"Processing Video: {process_settings}")
     input = process_settings.inputs[0]
     sc = file_manager.get_video_by_name(input)
-    short_dict = _process_input(
+    return _process_input(
         sc,
-        process_settings.word_check,
         process_settings.freq_min,
         process_settings.requires_definition,
         process_settings.min_word_length,
     )
-    return short_dict
 
 
 def _process_input(
     input: SourceContent,
-    word_check: bool,
     freq_min: int,
     requires_definition: bool,
     min_word_length: int,
 ) -> dict:
     ignore_list = word_service.get_ignore_list()
     content = input.parse_file()
-    content_dict = _analyze_content(
+    return _analyze_content(
         content, ignore_list, freq_min, requires_definition, min_word_length
     )
-    short_dict = word_service.ask_user(content_dict) if word_check else content_dict
-    socketio.emit("word_check_complete", {})
-    return short_dict
 
 
 def _analyze_content(

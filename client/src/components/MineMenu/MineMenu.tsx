@@ -1,4 +1,5 @@
-import { useState, useEffect, FunctionComponent } from "react";
+import { useState, useEffect, useCallback, FunctionComponent } from "react";
+import axios from "axios";
 import { io } from "socket.io-client";
 import AnkiCard from "../AnkiCard/AnkiCard";
 import WordCheckForm from "../WordCheckForm";
@@ -11,6 +12,23 @@ import ProcessSettings from "../ProcessSettings/ProcessSettings";
 import styles from "./MineMenu.module.css";
 
 const socket = io();
+
+const requestProcessing = async (
+  settings: ProcessVideoSettings,
+  wordCheckSid?: string,
+) => {
+  try {
+    const response = await axios.post("/api/frequency/process", {
+      ...settings,
+      word_check_sid: wordCheckSid,
+    });
+    if (response.status !== 200) {
+      throw new Error("Failed to start process");
+    }
+  } catch (error) {
+    console.error("Error starting process:", error);
+  }
+};
 
 // Define an enum to manage the component's state
 enum ViewState {
@@ -64,10 +82,21 @@ const Mine: FunctionComponent = () => {
     setViewState(ViewState.Anki);
   };
 
-  const handleInputSelectorSubmit = () => {
-    setViewState(ViewState.WordCheckForm); // Reset to Welcome while processing
-    startProcess(); // Start the process with the selected inputs
+  const handleInputSelectorSubmit = (processSettings: ProcessVideoSettings) => {
+    setSettings(processSettings);
+    setViewState(ViewState.WordCheckForm);
+    startProcess();
+    if (!processSettings.word_check) {
+      void requestProcessing(processSettings);
+    }
   };
+
+  const handleWordCheckReady = useCallback(
+    (sid: string) => {
+      void requestProcessing(settings, sid);
+    },
+    [settings],
+  );
 
   const handleInputSelectorCancel = () => {
     setViewState(ViewState.Welcome); // Reset to Welcome if canceled
@@ -93,7 +122,9 @@ const Mine: FunctionComponent = () => {
           onCancel={handleInputSelectorCancel}
         />
       ) : viewState === ViewState.WordCheckForm ? (
-        <WordCheckForm />
+        <WordCheckForm
+          onReady={settings.word_check ? handleWordCheckReady : undefined}
+        />
       ) : viewState === ViewState.VideoPlayer && videoSource ? (
         <VideoPlayer source={videoSource} settings={settings} /> // Pass the selected video source to VideoPlayer
       ) : (

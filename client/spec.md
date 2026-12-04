@@ -33,8 +33,8 @@ connections and the `<video>` element's stream URL.
 | Component | Role | Server interaction |
 |-----------|------|--------------------|
 | `WelcomeCard` | Landing card linking into the app | — |
-| `MineMenu` | Orchestrates processing: `ProcessSettings`, `VideoPlayer`, `AnkiCard`, `WordCheckForm` | Socket.IO `progress`, `word_check_complete` |
-| `ProcessSettings` | Lists inputs, configures `ProcessSettings`, kicks off analysis | `GET /api/io/inputs`, `GET /api/anki/configs`, `POST /api/frequency/process` |
+| `MineMenu` | Orchestrates processing; when Word Check is enabled, waits for its socket listener before starting analysis | `POST /api/frequency/process`, Socket.IO `progress`, `word_check_complete` |
+| `ProcessSettings` | Lists inputs and submits the selected processing settings | `GET /api/io/inputs`, `GET /api/anki/configs` |
 | `WordCheckForm` | Shows each word and records the user's answer | Socket.IO `word_check` → emits `word_response` |
 | `VideoPlayer` | Streams video + styled subtitles; saves words as Anki cards | `GET /api/video/stream/{src}`, `POST /api/video/subtitles/{src}`, `GET /api/anki/configs/{id}`, `POST /api/anki/decks/{id}/cards` |
 | `AnkiCard` | Anki deck/model browser and config editor | `GET/POST /api/anki/*` |
