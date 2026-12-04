@@ -11,10 +11,9 @@ Docker Engine or Docker Desktop with Compose 2.24+. Install Git LFS and run
 `git lfs install` once before cloning. The dictionary downloads are about
 510 MB.
 
-The quickstarts select word-frequency-only mode as added by
-[#49](https://github.com/kjloo/japanese-tutor/pull/49). Until that PR lands
-in your checkout, omit `LLM_PROVIDER=none`; the core app still runs without
-sidecars.
+The quickstarts explicitly select word-frequency-only mode
+(`LLM_PROVIDER=none`). No model servers or API keys are needed, and Chat
+and TTS are disabled in the UI and API.
 
 **Fastest setup — Docker** (UI, API, and MongoDB; no host Python or Node):
 
@@ -46,7 +45,8 @@ make dev LLM_PROVIDER=none
 
 Open **http://localhost:5173** (API docs: http://localhost:8000/docs).
 Ctrl-C stops the web processes; `make stop` also stops MongoDB. For a
-detached stack, use `make run` and `make stop`; logs are in `.direnv/run/`.
+detached stack in the same mode, use `make run LLM_PROVIDER=none` and
+`make stop`; logs are in `.direnv/run/`.
 The first API start extracts UniDic and can take longer.
 
 ## Run individual pieces
@@ -55,15 +55,13 @@ From the repo root, after fetching the dictionaries where required:
 
 | What you need | Commands | Result |
 | --- | --- | --- |
-| API without the UI | `make server/setup`, then `make server/run` | API on `127.0.0.1:8000`, with MongoDB started by Compose. No Node needed. |
+| API without the UI | `make server/setup`, then `make server/run LLM_PROVIDER=none` | API on `127.0.0.1:8000`, with MongoDB started by Compose. No Node needed. |
 | Vite UI only | `make client/setup`, then `make client/run` | UI on `localhost:5173`; API and WebSocket requests proxy to `127.0.0.1:8000`. An API at that address is still needed for app features. |
 | MongoDB only | `make infra/up` | Starts only MongoDB, on `127.0.0.1:27017` by default. No Python, Node, or dictionaries needed. |
 | Container image only | `make docker/build` | Builds the bundled UI/API image without starting services. There is no separate client container. |
 
-After #49, select an LLM mode when launching the API by itself or in the
-background, either on the command line (for example,
-`make server/run LLM_PROVIDER=none`) or in `.env` (see
-[Choosing an LLM mode](#choosing-an-llm-mode)).
+To enable model features in either launch mode, select a provider on the
+command line or in `.env` (see [Choosing an LLM mode](#choosing-an-llm-mode)).
 
 Use `make help` to discover commands. Stop the Docker app before starting a
 local API on the same port. For the Compose stack, use `make docker/logs` to
@@ -139,8 +137,6 @@ The API defaults to `http://localhost:8765` locally and
 AnkiConnect must listen on an address reachable from the API.
 
 ### Choosing an LLM mode
-
-This selector lands with [#49](https://github.com/kjloo/japanese-tutor/pull/49).
 
 Before starting the app, set `LLM_PROVIDER` in the root `.env` or choose
 it on the launch command. A fresh copy of [`.env.example`](.env.example)
